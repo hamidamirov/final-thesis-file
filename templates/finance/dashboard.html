@@ -285,9 +285,9 @@
     @media (max-width: 680px) {
       header { align-items: flex-start; }
       .brand-copy p { display: none; }
-      .header-actions { gap: 10px; }
-      .header-actions > div { gap: 7px; }
-      .dashboard-sidebar { top: 64px; }
+      .header-actions { gap: 10px; width: 100%; max-width: 100%; flex-wrap: wrap; }
+      .header-actions > div { gap: 7px; max-width: 100%; flex-wrap: wrap; }
+      .dashboard-sidebar { position: static; }
       main { padding: 18px 14px 38px; }
       .cards, .dashboard-columns { grid-template-columns: minmax(0, 1fr); }
       .cards { gap: 11px; }
@@ -299,6 +299,11 @@
       .profile-grid { grid-template-columns: 1fr; }
       .profile-grid .profile-submit { grid-column: auto; }
     }
+    .challenge-tasks { display: flex; flex-wrap: wrap; gap: 8px; max-height: 320px; overflow-y: auto; }
+    .challenge-tasks form { margin: 0; }
+    .challenge-tasks button { white-space: normal; text-align: start; }
+    button:disabled { cursor: default; opacity: .65; }
+    .finance-amounts > div { min-width: 0; overflow-wrap: anywhere; }
   </style>
   <link rel="stylesheet" href="{% static 'core/transaction_category.css' %}">
 </head>
@@ -378,6 +383,7 @@
                 <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
                 {{ field }}
                 {{ field.errors }}
+              {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
               </div>
             {% endif %}
           {% endfor %}
@@ -418,36 +424,37 @@
     </section>
     <section class="dashboard-view panel" id="saving-challenges" style="margin-top: 20px">
       <h2>{% tr "Saving challenges" %}</h2>
-      {% if saving_challenges %}
-        <div class="challenge-list">
-          {% for challenge in saving_challenges %}
-            <article class="challenge-item">
-              <h3>{{ challenge.title|translate:site_language }}</h3>
-              <p class="challenge-duration">{{ challenge.duration_days }} {% tr "days" %}</p>
-              <p>{{ challenge.description|translate:site_language|linebreaksbr }}</p>
-              {% if challenge.user_entry %}
-                {% if challenge.user_entry.completed_at %}
-                  <strong class="income">{% tr "Completed" %}</strong>
-                {% else %}
-                  <form method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="challenge_action" value="complete">
-                    <input type="hidden" name="enrollment_id" value="{{ challenge.user_entry.pk }}">
-                    <button type="submit">{% tr "Mark completed" %}</button>
-                  </form>
-                {% endif %}
-              {% else %}
-                <form method="post">
-                  {% csrf_token %}
-                  <input type="hidden" name="challenge_action" value="start">
-                  <input type="hidden" name="challenge_id" value="{{ challenge.pk }}">
-                  <button type="submit">{% tr "Start challenge" %}</button>
-                </form>
-              {% endif %}
-            </article>
-          {% endfor %}
-        </div>
-      {% else %}<p class="empty">{% tr "No saving challenges are available right now." %}</p>{% endif %}
+      <h3>{% tr "Active challenges" %}</h3>
+      <div class="challenge-list">
+        {% for entry in active_challenges %}{% include "includes/challenge_entry.html" %}
+        {% empty %}<p class="empty">{% tr "No active challenges yet." %}</p>{% endfor %}
+      </div>
+      <h3>{% tr "Available challenges" %}</h3>
+      <div class="challenge-list">
+        {% for challenge in saving_challenges %}
+        <article class="challenge-item">
+          <h3>{{ challenge.title|translate:site_language }}</h3>
+          <p>{{ challenge.duration_days }} {% tr "days" %} · {{ challenge.get_task_frequency_display }}</p>
+          <p>{{ challenge.description|translate:site_language|linebreaksbr }}</p>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="challenge_action" value="start">
+            <input type="hidden" name="challenge_id" value="{{ challenge.pk|unlocalize }}">
+            <label for="challenge-start-{{ challenge.pk|unlocalize }}">{% tr "Start date" %}</label>
+            <input type="date" name="start_date" id="challenge-start-{{ challenge.pk|unlocalize }}" value="{{ challenge_start_form.start_date.value|date:'Y-m-d' }}" max="{{ challenge_start_form.latest_date|date:'Y-m-d' }}" required>
+            <button type="submit">{% tr "Start challenge" %}</button>
+          </form>
+        </article>
+        {% empty %}<p class="empty">{% tr "No saving challenges are available right now." %}</p>{% endfor %}
+      </div>
+      <h3>{% tr "Completed challenges" %}</h3>
+      <div class="challenge-list">
+        {% for entry in completed_challenges %}{% include "includes/challenge_entry.html" %}
+        {% empty %}<p class="empty">{% tr "No completed challenges yet." %}</p>{% endfor %}
+      </div>
+      <details><summary>{% tr "Challenge history" %}</summary>
+        {% for entry in challenge_history %}<p>{{ entry.challenge.title|translate:site_language }} · {{ entry.start_date|date:"DATE_FORMAT" }} · {{ entry.completed_tasks }}/{{ entry.total_tasks }} · {{ entry.progress_percent }}%</p>{% endfor %}
+      </details>
     </section>
     <section class="dashboard-view panel" id="student-offers" style="margin-top: 20px">
       <h2>{% tr "Student discount offers" %}</h2>
@@ -519,6 +526,13 @@
               {% if goal.target_date %}
                 <p class="goal-date">{% tr "Target date:" %} <time datetime="{{ goal.target_date|date:'Y-m-d' }}">{{ goal.target_date|date:"DATE_FORMAT" }}</time></p>
               {% endif %}
+              <p class="goal-date">{{ goal.plan_status|translate:site_language }} · {{ goal.get_plan_frequency_display }}</p>
+              <dl class="finance-amounts">
+                <div><dt>{% tr "Recommended amount" %}</dt><dd>{% if goal.recommended_amount != None %}{{ goal.recommended_amount|floatformat:2 }} EUR{% else %}—{% endif %}</dd></div>
+                <div><dt>{% tr "Periods remaining" %}</dt><dd>{{ goal.periods_remaining|default_if_none:"—" }}</dd></div>
+              </dl>
+              {% if goal.plan_status == 'Expired' %}<p>{% tr "Update the deadline to receive a new recommendation." %}</p>{% endif %}
+              {% if not goal.target_date %}<p>{% tr "Add a deadline to receive a savings recommendation." %}</p>{% endif %}
               <form method="post" class="goal-contribution">
                 {% csrf_token %}
                 <input type="hidden" name="form_type" value="goal_contribution">
@@ -548,6 +562,7 @@
                 <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
                 {{ field }}
                 {{ field.errors }}
+              {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
               </div>
             {% endfor %}
             <p class="submit-row"><button type="submit">{% tr "Create savings goal" %}</button></p>
@@ -590,6 +605,7 @@
                 <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
                 {{ field }}
                 {{ field.errors }}
+              {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
               </div>
             {% endfor %}
             <p class="submit-row"><button type="submit">{% tr "Save monthly budget" %}</button></p>
@@ -662,6 +678,7 @@
                 <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
                 {{ field }}
                 {{ field.errors }}
+              {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
               </div>
             {% endfor %}
             <div class="field-group">
@@ -683,6 +700,7 @@
                 <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
                 {% include "includes/password_control.html" %}
                 {{ field.errors }}
+              {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
                 {% if field.help_text %}<div class="password-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
               </div>
             {% endfor %}
@@ -692,7 +710,7 @@
       </div>
       <section class="panel" style="margin-top: 18px" aria-labelledby="student-status-title">
         <h2 id="student-status-title">{% tr "Student status" %}</h2>
-        <p>{% tr "Account type" %} · {{ profile.get_account_type_display }}</p>
+        <p>{% tr "Account type" %} · {% if student_offers_allowed %}{% tr "Student" %}{% else %}{% tr "Other user" %}{% endif %}</p>
         {% if student_request %}
           <p class="deletion-status">
             <strong class="deletion-status-label deletion-status-{{ student_request.status }}">{{ student_request.get_status_display }}</strong>

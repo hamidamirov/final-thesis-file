@@ -99,7 +99,7 @@ class LoginSecurityTests(TestCase):
 
 
 class RegistrationVerificationTests(TestCase):
-    username = "new-security-student"
+    username = "new-student"
     email = "new-security-student@example.test"
 
     def test_signup_rejects_passwords_missing_required_characters(self):

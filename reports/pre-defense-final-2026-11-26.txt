@@ -1,0 +1,245 @@
+STUDENTBUDGET — YEKUN TEXNİKİ HESABAT
+Tarix: 26 noyabr 2026
+
+Bu hesabat son istifadəçi qərarlarını əks etdirir: Savings Goals üçün Daily/Weekly/Monthly mövcuddur; “Your plan amount” xanası çıxarılıb; Excel-in yaşıl rəngi yumşaldılıb; lokal password reset işləməsi üçün loopback ünvanına icazə verilib. Əvvəlki mərhələlərin sonradan ləğv olunan variantları aktiv funksiya kimi təqdim edilmir.
+
+1. DƏYİŞƏN FUNKSİYALAR
+
+Landing Page:
+Mövcud footer-dəki müəlliflik yazısı aşağıdakı mətnlə birbaşa əvəz edilib:
+© 2026 Hamid Amirov · Information Systems and Cyber Security (ISCS) · Vilnius University
+Yeni footer yaradılmayıb. Mövcud stil saxlanılıb. Müəllifin təqdim etdiyi bu xüsusi ad/proqram/universitet mətni bütün dörd dil versiyasında eynidir.
+
+Qeydiyyat:
+Yeni signup üçün username maksimum 12 simvoldur. Frontend maxlength, limit xəbərdarlığı və backend yoxlaması var. Mövcud uzun username-lər dəyişdirilməyib; auth_user modelinin 150 simvolluq sütunu saxlanılıb. Artıq mövcud username-in eyni və ya fərqli böyük/kiçik hərflərlə təqdim edilməsi zamanı len(None) xətası düzəldilib: normal form xətası göstərilir.
+
+Password Strength:
+Qeydiyyat, parol dəyişmə və reset təsdiqində real vaxt göstəricisi əlavə edilib. Beş şərt: minimum 8 simvol, böyük hərf, kiçik hərf, rəqəm, xüsusi simvol. Uyğun şərt yaşıl işarə alır. 0–2 uyğunluq Weak, 3–4 Medium, 5 Strong kimi göstərilir. Bu göstərici yalnız tərkibi qiymətləndirir; real sındırılma müddəti hesablamır. Django-nun backend similarity/common/numeric və digər yoxlamaları aktiv qalıb. Kiçik hərf tələbi backend siyasətinə də əlavə edilib. Mövcud hash-lər və giriş üçün köhnə parollar dəyişdirilməyib.
+
+Savings Goals:
+İstifadəçi ad, hədəf məbləği, son tarix və Daily/Weekly/Monthly seçir. Sistem qalan pul və vaxta görə tövsiyəni avtomatik hesablayır. İstifadəçinin öz plan məbləğini yazması üçün xana yoxdur. Tövsiyə, qalan dövrlər, yığılan pul, hədəf, qalıq, son tarix, status və progress göstərilir.
+Add savings ilə əlavə yığım daxil edildikdə tövsiyə yenidən hesablanır. Bu, hesaba real bank ödənişi etmir; istifadəçi yığdığını maliyyə qeydi kimi qeyd edir.
+Periods remaining vaxta əsaslanır: pul əlavə etmək onu azaltmır; gün/həftə/ay keçdikcə azalır.
+Tamamlanmış məqsəddə progress 100%-lə məhdudlaşır, remaining və tövsiyə sıfırdır. Hədəfdən artıq yığılmış faktiki məbləğ itmir. Vaxtı bitmiş tamamlanmamış məqsəddə yeni deadline seçmək tələb olunur, məbləğ tövsiyəsi göstərilmir.
+Köhnə deadlinesız məqsədlər saxlanılır; yeni plan üçün son tarix tələb edilir. Mənfi, sıfır, qeyri-rəqəm və database ölçüsünü aşan yığım daxilolmaları rədd edilir.
+
+Saving Challenges:
+Challenge tərifində Daily və Weekly tezlik mövcuddur. İstifadəçi başlama tarixini seçir; bu tarix bu gündən gec ola bilməz. Ayrı günlük/həftəlik tapşırıqlar yaradılır. Vaxtı çatmayan tapşırıq tamamlanmır; keçmiş tapşırıqlar sonradan tamamlana bilir.
+Hər tapşırığın completion tarixi saxlanılır. Eyni tapşırığa təkrar sorğu sayğacı artırmır.
+Active challenges, Completed challenges, Challenge history, progress bar, sayğac, faiz, motivasiya və uğur mesajı əlavə edilib.
+Səhifə yenilənəndə və yenidən girişdə progress database-dən bərpa olunur. Admin challenge tərifini sonradan dəyişsə də, əvvəlki enrollment-in tezlik və tapşırıq sayı snapshot kimi saxlanılır. Deaktiv edilmiş challenge-ın istifadəçi tarixçəsi itmir. Yeni dövr üçün eyni challenge-a təkrar enrollment funksiyası əlavə edilməyib: mövcud user+challenge unikallığı qorunub.
+
+Excel:
+Income müsbət, Expense mənfidir. Müsbət məbləğlər yumşaq yaşıl (#63A27D), mənfi məbləğlər qırmızı göstərilir. EUR məbləğ formatı və yyyy-mm-dd tarix formatı istifadə olunur.
+Total income, Total expenses və Balance Excel formuludur. Başlıq/sətir rəngləri, sütun enləri, wrap, donmuş başlıqlar və tarix filtrləri saxlanılıb. Filter oxları əlavə edilməyib.
+Formula cache eyni export-a daxil olan sətirlərdən hesablanır. Qeyd və kateqoriya mətnləri formula kimi icra edilmir. CSV route saxlanılıb; işarə/formula dəyişikliyi XLSX-a aiddir.
+
+Password Reset:
+DEBUG=True və sorğu localhost/loopback ünvanından gəlirsə, link həmin lokal host və portla yaradılır: məsələn http://127.0.0.1:8000 və http://localhost:8080.
+Bu, lokal database istifadəçisi üçün tokenin səhvən başqa Render bazasına göndərilməsinin qarşısını alır.
+DEBUG=False olduqda canonical public HTTPS origin tələb olunur. SITE_PUBLIC_URL istifadə edilir; boşdursa settings Render-in RENDER_EXTERNAL_URL dəyərini götürür. Lokal/private production origin rədd edilir. DEBUG=True olması ixtiyari xarici hosta avtomatik etibar yaratmır.
+Django token generatoru qorunub. Reset token-i password dəyişəndən sonra təkrar istifadə edilmir. PASSWORD_RESET_TIMEOUT dəyişdirilməyib; hazırkı Django default-u 259200 saniyə, yəni 3 gündür.
+Reset səhifələrinin dil, light/dark və mobil görünüşü uyğunlaşdırılıb.
+
+Email göndərilməsi:
+Qeydiyyat və hesab OTP məktubları ümumi transactional mail helper-dən istifadə edir. UTF-8, 15 saniyə timeout və SMTP/şəbəkə xətalarının idarə olunması var. Django Date/Message-ID başlıqları yaradır. EMAIL_USE_SSL seçimi əlavə edilib.
+Lokal konfiqurasiyada SMTP/TLS və göndərən hesab uyğunluğu yoxlanılıb. Məxfi dəyərlər açıqlanmayıb. OTP-nin 2 dəqiqəlik müddəti, resend və lockout qaydaları qorunub.
+Professorun Spam-a düşən konkret məktubunun texniki başlıqları olmadan səbəb təsdiqlənməyib. Spam problemi tam həll edilmiş hesab edilmir.
+
+2. DATABASE MODELLƏRİ VƏ MİGRATION-LAR
+
+SavingsGoal / finance_savingsgoal:
+- plan_frequency: CharField(7), daily/weekly/monthly, default monthly.
+- custom_plan_amount: nullable DecimalField(12,2). Əvvəl əlavə edilmiş bu sütun istifadəçinin son qərarından sonra UI və formadan çıxarılıb. Əvvəlki məlumatları itirməmək üçün bazada qalıb; tövsiyənin hesablanmasında istifadə edilmir.
+- saved_amount, target_amount, target_date və əvvəlki qeydlər qorunub.
+Recommended amount ayrıca köhnələ bilən database dəyəri kimi saxlanılmır: mövcud məbləğ/tarixdən hesablanır.
+
+SavingChallenge / finance_savingchallenge:
+- task_frequency: CharField(6), daily/weekly.
+
+UserChallenge / finance_userchallenge:
+- start_date: DateField.
+- total_tasks: PositiveSmallIntegerField.
+- task_frequency: CharField(6), enrollment snapshot.
+Əvvəlki started_at, completed_at və user+challenge unikallığı qorunub.
+
+Yeni ChallengeTask / finance_challengetask:
+- id: BigAutoField primary key.
+- enrollment: ForeignKey(UserChallenge), related_name=tasks.
+- position: PositiveSmallIntegerField.
+- completed_at: nullable DateTimeField.
+- unique_challenge_task: enrollment+position unikaldır.
+
+Yeni əsas migration-lar:
+0019_savingchallenge_task_frequency_and_more.py — plan/task sahələri və yeni cədvəl.
+0020_preserve_challenge_progress.py — əvvəlki aktiv/tamamlanmış enrollment-lərin statusunu qoruyaraq task-ların yaradılması.
+0021_weekly_seed_challenge.py — dəyişdirilməmiş bundled weekly challenge tərifinin tezlik düzəlişi; əvvəlki enrollment snapshot-ları saxlanılır.
+0022_alter_savingsgoal_plan_frequency.py — Daily seçim siyahısına əlavə edilib.
+
+Əvvəlki işdən push olunmamış 0018_reconcile_approved_student_profiles.py də iş nüsxəsindədir: approved sorğu ilə profil account_type uyğunsuzluğunu düzəldir. Bu, bugünkü yeni yığım/challenge tələblərindən əvvəlki düzəlişdir.
+
+Lokal MySQL migration-ları tətbiq edilib. Mövcud transaction, savings goal və enrollment qeyd sayları migration-dan əvvəl/sonra müqayisə olunub və qorunub. Database sıfırlanmayıb. Production bazasına əməliyyat edilməyib.
+
+3. HESABLAMA FORMULLARI
+
+Savings Goals:
+R = max(target_amount - saved_amount, 0).
+Progress = min(100, max(0, round(saved_amount / target_amount * 100))).
+D = max(son tarix - bu gün, 0), günlə.
+Daily N = max(1, D).
+Weekly N = max(1, ceil(D / 7)).
+Monthly N = bu gündən deadline-a qədər təqvim aylıq intervalları; qismən son interval yuxarı yuvarlaqlaşdırılır. Eyni gün həmin ayda yoxdursa, ayın son günü götürülür. Ay sabit 30 gün kimi hesablanmır.
+Recommended = ceil_to_cent(R / N).
+Məsələn, 100 EUR qalıq və 3 gün -> 33.34 EUR/gün; 3000 EUR və 10 tam təqvim ayı -> 300 EUR/ay.
+Deadline bu gündürsə N=1. Vaxtı keçmiş tamamlanmamış məqsəddə tövsiyə yoxdur. Məqsəd tamamlanıbsa tövsiyə 0-dır.
+ROUND_CEILING sentə qədər yuxarı yuvarlaqlaşdırır; məbləğlər Decimal ilə hesablanır.
+
+Saving Challenges:
+Daily total_tasks = max(1, duration_days).
+Weekly total_tasks = max(1, ceil(duration_days / 7)).
+completed_tasks = completed_at boş olmayan task-ların sayı.
+Progress = min(100, round(completed_tasks / total_tasks * 100)).
+3/7 -> 43%.
+Tapşırıq i üçün aktivləşmə = start_date + (i-1)*interval_days.
+interval_days gündəlikdə 1, həftəlikdə 7-dir. Bütün task-lar tamamlananda enrollment.completed_at yazılır.
+
+Excel:
+Amount D sütununda, məlumatlar 7-ci sətirdən başlayır.
+Məsələn son sətir 9 olduqda:
+D2 = SUMIF(D7:D9,">0",D7:D9)
+D3 = SUMIF(D7:D9,"<0",D7:D9)
+D4 = SUM(D2:D3)
+1500, -400, -100 üçün nəticələr 1500, -500, 1000-dir. Xərc mənfi olduğu üçün balansda yenidən çıxılmır.
+Boş hesabatda total income/expenses üçün =0 yazılır.
+Dinamik son sətir export olunan qeydlərin sayına əsaslanır.
+
+4. FUNCTIONAL REQUIREMENTS
+
+FR-01 Yeni signup username-i maksimum 12 simvol olmalıdır; mövcud hesablar işləməlidir.
+FR-02 Duplicate username server xətası yaratmadan form xəbərdarlığı verməlidir.
+FR-03 Parol tərkibi real vaxtda beş şərt və üç səviyyə ilə göstərilməlidir.
+FR-04 Backend bütün parol şərtlərini müstəqil tətbiq etməlidir.
+FR-05 Savings Goal üçün Daily/Weekly/Monthly avtomatik tövsiyə hesablanmalıdır.
+FR-06 Əlavə yığım balans və tövsiyəni yeniləməlidir.
+FR-07 Məqsədin completed/expired/no-deadline halları düzgün göstərilməlidir.
+FR-08 Challenge üçün start date və ayrıca günlük/həftəlik task-lar yaradılmalıdır.
+FR-09 Task yalnız bir dəfə və vaxtı çatdıqdan sonra tamamlanmalıdır.
+FR-10 Progress, active/completed/history sessiyalar arasında saxlanılmalıdır.
+FR-11 XLSX signed amount, rəng, tarix/valyuta formatı və formula total-ları verməlidir.
+FR-12 Password reset lokal və production mühitinə uyğun etibarlı link yaratmalıdır.
+FR-13 Token müddəti, birdəfəlik istifadə və mövcud OTP qaydaları saxlanılmalıdır.
+FR-14 Yeni istifadəçi UI mətnləri EN/AZ/LT/UK dillərində işləməlidir.
+FR-15 Footer müəllif/proqram/universitet mətnini göstərməlidir.
+
+5. NON-FUNCTIONAL REQUIREMENTS VƏ TƏHLÜKƏSİZLİK
+
+Qorunanlar:
+Student, Other user və Administrator ayrılığı; student verification/offers gating; admin email masking; şəxsi Transaction/Budget/SavingsGoal/UserChallenge məlumatlarına admin giriş bölməsinin olmaması; mövcud OTP, Axes, sessiya və CSRF mexanizmləri.
+Yeni Analytics Dashboard yaradılmayıb.
+Sayt Django/MySQL üzərindədir; əlavə kitabxana asılılığı və database engine dəyişikliyi edilməyib.
+
+Gücləndirilənlər:
+Backend lowercase tələbi; loopback/public reset origin ayrılığı; ownership yoxlamaları; malformed challenge ID-lərin rəddi; duplicate task qorunması.
+Əlavə yığım və task tamamlaması transaction/row lock ilə qorunur. Məbləğ sərhədləri yoxlanılır. Yeni ChallengeTask admin-də register edilməyib.
+OTP və parollar üçün yeni açıq mətn saxlama əlavə edilməyib. Məxfi dəyərlər repo-ya yazılmayıb.
+Excel mətn hüceyrələri formula kimi icra edilmir.
+
+Usability/localization/responsive:
+EN/AZ/LT/UK tərcümələri, light/dark dəstəyi, mobil header daşmasının düzəldilməsi, aydın parol tərkibi və savings/challenge göstəriciləri.
+Rəsmi WCAG sertifikatı, yeni performans SLA-sı, yük testi və ya penetrasiya testi iddia edilmir. Task-lar prefetch edilir; çox böyük export snapshot-ının yaddaş sərfiyyatı üçün gələcəkdə ayrıca yük testi lazım ola bilər.
+
+6. TESTLƏR VƏ DƏQİQ NƏTİCƏLƏR
+
+Django System Check keçib.
+Model/migration check “No changes detected” verib.
+Lokal MySQL migration tətbiqi və migrate --check keçib.
+JavaScript syntax və git diff --check keçib.
+
+GitHub push-dan əvvəl son versiyanın tam avtomatik paketi işlədildi: 49 test, 49 uğurlu, 0 failure/error (36.602 saniyə). Əvvəlki mərhələdəki 45 testlik paket də keçmişdi.
+Daha sonrakı dəyişikliklərdən sonra:
+- Duplicate username və qeydiyyat/OTP: 7 əlaqəli test keçib.
+- Daily savings və əvvəlki dövr hesablamaları/tərcümələr: 4 test keçib.
+- Excel yumşaq rəng/signed values/formulalar: 2 test keçib.
+- Şəxsi plan xanasının çıxarılması/goal/contribution: 3 test keçib.
+- Lokal/public reset, yeni parol, token müddəti və təkrar istifadə: 5 test keçib.
+Bəzi testlər bu dəstlərdə təkrarlanır; rəqəmlər toplanaraq unikal test sayı kimi göstərilmir.
+Hazırkı kodda 49 test metodu var və hamısı son versiyada birlikdə uğurla işlədildi.
+
+Əhatə:
+Username limiti və əvvəlki username ilə giriş; password composition; login/OTP lockout, expiry və resend; authorization və admin privacy; student role/offers; account deletion; tarix filtrləri və export regression; savings rounding/expired/completed/contributions/ownership; daily/weekly task progress, təkrar/future completion və history; migration progress qorunması; XLSX formula/cache/injection; password reset public/local origin, expiry, reuse və yeni parolla giriş.
+
+Test bazası SQLite in-memory olub; ayrıca real lokal MySQL-də migration vəziyyəti yoxlanılıb. Production test bazası kimi istifadə olunmayıb. MySQL concurrency stress sınağı aparılmayıb.
+Browser QA: signup Weak/Strong, dörd dil, mobile/light/dark; nümunə məlumatlı savings/challenge kartları, 3/7=43%, mobil daşma; reset preferences/card düzülüşü. Dashboard preview üçün əsas maliyyə bazasını dəyişməyən ayrıca nümunə məlumatları istifadə olunub.
+
+7. TAM HAZIR OLANLAR VƏ MANUAL QALANLAR
+
+Lokal olaraq hazır:
+Footer, username limiti/duplicate error düzəlişi, password strength və backend lowercase, avtomatik Daily/Weekly/Monthly savings planı, task-based challenges/history, signed/formula XLSX və yumşaq yaşıl rəng, dörd dil UI, lokal və production origin siyasətinə malik password reset.
+
+Manual konfiqurasiya/yoxlama:
+- Real SMTP ilə qeydiyyat/login OTP və reset email-inin Gmail və universitet mailbox-ına çatması.
+- Professorun Spam məktubunda original Authentication-Results/SPF/DKIM/DMARC nəticələri. Gmail domeninin DNS-ni istifadəçi idarə etmir; öz domeni varsa provayderin SPF/DKIM/DMARC təlimatına uyğun konfiqurasiya tələb olunur. Dəqiq səbəb müəyyənləşdirilməyib və “Spam problemi tam həll edilib” deyilmir.
+- Sayt gələcəkdə Render-də yerləşdirildikdə real SITE_PUBLIC_URL və ya RENDER_EXTERNAL_URL, SMTP, deployment/migration/static prosesi yoxlanmalıdır. Bu dəyişikliklərdə Render açılıb yoxlanmayıb və deploy edilməyib.
+- Microsoft Excel-də formulların real recalculation-u və çap görünüşü. XLSX struktur/cache nəticələri test edilib; Excel hesablayıcı mühərriki avtomatik işə salınmayıb.
+- Fiziki cihazlar və fərqli brauzerlərdə geniş responsive sınaq.
+- Production backup və razılaşdırılmış migration tətbiqi.
+
+Dəyişikliklərin GitHub-a push edilməsi istifadəçi tərəfindən təsdiqlənib. Production deploy nəticəsi ayrıca yoxlanmalıdır.
+
+8. YENİLƏNMƏLİ DİAQRAMLAR
+
+Use Case: automatic savings plan, daily/weekly task completion və history, password strength və mühitə uyğun reset.
+ERD/Class: SavingsGoal plan_frequency; saxlanmış amma UI-da istifadə edilməyən custom_plan_amount; SavingChallenge.task_frequency; UserChallenge snapshot sahələri; ChallengeTask və unique enrollment+position.
+Activity: goal yarat -> tövsiyə hesabla -> savings əlavə et -> yenidən hesabla; challenge başla -> vaxtı çatmış task -> completion -> progress.
+Sequence: task POST -> authenticate/ownership/lock -> save -> progress; reset request -> local/public origin -> token email -> yeni password -> login OTP.
+UI screenshots: yeni signup, savings Daily/Weekly/Monthly, task-based challenges, Excel signed totals, footer və password reset.
+Component/Deployment: yalnız layihənin mövcud diaqramı URL/mühit və email bağlantısını göstərirsə yenilə; yeni ayrıca analytics komponenti əlavə edilməyib.
+
+9. FAYL SİYAHISI
+
+Aşağıda iş nüsxəsindəki dəyişmiş/yeni fayllar verilir. Əvvəlki işdən qalan student_verification/forms/dashboard/tests və 0018 düzəlişləri də siyahıdadır. Untitled-1.sql bu tapşırığın hissəsi deyil və dəyişdirilməyib.
+
+Dəyişdirilən mövcud fayllar:
+C:\Users\admin\Desktop\final thesis file\.env.example
+C:\Users\admin\Desktop\final thesis file\apps\core\password_validation.py
+C:\Users\admin\Desktop\final thesis file\apps\core\tests.py
+C:\Users\admin\Desktop\final thesis file\apps\core\ui_text.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\account_verification.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\admin.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\forms.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\models.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\report_export.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\student_verification.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\tests.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\views.py
+C:\Users\admin\Desktop\final thesis file\config\settings.py
+C:\Users\admin\Desktop\final thesis file\config\urls.py
+C:\Users\admin\Desktop\final thesis file\templates\core\home.html
+C:\Users\admin\Desktop\final thesis file\templates\finance\dashboard.html
+C:\Users\admin\Desktop\final thesis file\templates\registration\password_change_form.html
+C:\Users\admin\Desktop\final thesis file\templates\registration\password_reset_complete.html
+C:\Users\admin\Desktop\final thesis file\templates\registration\password_reset_confirm.html
+C:\Users\admin\Desktop\final thesis file\templates\registration\password_reset_done.html
+C:\Users\admin\Desktop\final thesis file\templates\registration\password_reset_form.html
+C:\Users\admin\Desktop\final thesis file\templates\registration\signup.html
+
+Yeni fayllar:
+C:\Users\admin\Desktop\final thesis file\apps\core\auth_forms.py
+C:\Users\admin\Desktop\final thesis file\apps\core\auth_views.py
+C:\Users\admin\Desktop\final thesis file\apps\core\emailing.py
+C:\Users\admin\Desktop\final thesis file\apps\core\static\core\auth_preferences.css
+C:\Users\admin\Desktop\final thesis file\apps\core\static\core\password_strength.css
+C:\Users\admin\Desktop\final thesis file\apps\core\static\core\password_strength.js
+C:\Users\admin\Desktop\final thesis file\apps\core\thesis_ui_text.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\challenges.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\migrations\0018_reconcile_approved_student_profiles.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\migrations\0019_savingchallenge_task_frequency_and_more.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\migrations\0020_preserve_challenge_progress.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\migrations\0021_weekly_seed_challenge.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\migrations\0022_alter_savingsgoal_plan_frequency.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\savings_plans.py
+C:\Users\admin\Desktop\final thesis file\apps\finance\test_predefense.py
+C:\Users\admin\Desktop\final thesis file\reports\pre-defense-2026-11-26.txt
+C:\Users\admin\Desktop\final thesis file\reports\pre-defense-final-2026-11-26.txt
+C:\Users\admin\Desktop\final thesis file\templates\includes\challenge_entry.html
+C:\Users\admin\Desktop\final thesis file\templates\includes\password_strength.html

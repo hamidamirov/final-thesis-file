@@ -19,6 +19,7 @@ from .models import (
     AccountDeletionRequest, Budget, SavingsGoal, StudentOffer,
     StudentProfile, StudentVerificationRequest, Transaction,
 )
+from .forms import StudentProfileForm
 
 
 class MonthlyWorkbookTests(TestCase):
@@ -57,9 +58,9 @@ class MonthlyWorkbookTests(TestCase):
         self.assertIn(note, values)
         self.assertNotIn("Other user's transaction", values)
         self.assertNotIn("Previous year", values)
-        self.assertIsNone(sheet.find(".//s:f", ns))
+        self.assertIsNotNone(sheet.find(".//s:f", ns))
         self.assertIsNone(sheet.find("s:autoFilter", ns))
-        self.assertEqual(sheet.find(".//s:c[@r='D7']/s:v", ns).text, "12.34")
+        self.assertEqual(sheet.find(".//s:c[@r='D7']/s:v", ns).text, "-12.34")
         note_style = int(sheet.find(".//s:c[@r='E7']", ns).attrib["s"])
         header_style = int(sheet.find(".//s:c[@r='E6']", ns).attrib["s"])
         formats = styles.find("s:cellXfs", ns)
@@ -97,7 +98,7 @@ class ReportDateRangeTests(TestCase):
             sheet = ElementTree.fromstring(download.read("xl/worksheets/sheet1.xml"))
             strings = download.read("xl/sharedStrings.xml").decode()
         ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-        self.assertEqual(sheet.find(".//s:c[@r='D4']/s:v", ns).text, "70")
+        self.assertEqual(Decimal(sheet.find(".//s:c[@r='D4']/s:v", ns).text), Decimal("70"))
         self.assertIn("2026-10-15", strings)
         self.assertIn("2026-11-15", strings)
         self.assertNotIn("2026-10-14", strings)
@@ -140,6 +141,26 @@ class ReportDateRangeTests(TestCase):
 
 
 class StudentStatusTests(TestCase):
+    def test_approved_request_grants_access_even_when_legacy_profile_type_is_other(self):
+        StudentVerificationRequest.objects.create(
+            user=self.user, university="Example University",
+            university_email="student@university.example",
+            email_verified_at=timezone.now(), status="approved",
+        )
+        self.assertEqual(self.profile.account_type, "other")
+        page = self.client.get(reverse("dashboard"))
+        self.assertContains(page, 'data-view="student-offers"')
+        self.assertContains(page, "PRIVATE-STUDENT-CODE")
+        self.assertNotContains(page, ">Other user<")
+
+    def test_profile_save_cannot_overwrite_concurrent_student_approval(self):
+        stale_form = StudentProfileForm({"university": "Example University"}, instance=self.profile)
+        self.assertTrue(stale_form.is_valid())
+        StudentProfile.objects.filter(pk=self.profile.pk).update(account_type="student")
+        stale_form.save()
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.account_type, "student")
+
     def setUp(self):
         users = get_user_model().objects
         self.user = users.create_user("student-status", email="personal@example.test")
@@ -224,7 +245,7 @@ class StudentStatusTests(TestCase):
         for name in ("account_type", "university", "university_email"):
             self.assertNotContains(page, f'name="{name}"')
         response = self.client.post(reverse("signup"), {
-            "username": "new-university-student", "email": "new@example.test",
+            "username": "new-student", "email": "new@example.test",
             "password1": "A-safe-signup-pass-42!", "password2": "A-safe-signup-pass-42!",
             "account_type": "student", "university": "Example University",
             "university_email": "new@university.example",
@@ -232,7 +253,7 @@ class StudentStatusTests(TestCase):
         self.assertRedirects(response, reverse("signup_verify"))
         code = re.search(r"verification code is ([0-9]{6})\.", mail.outbox[-1].body)[1]
         self.client.post(reverse("signup_verify"), {"code": code})
-        profile = StudentProfile.objects.get(user__username="new-university-student")
+        profile = StudentProfile.objects.get(user__username="new-student")
         self.assertEqual(profile.account_type, "other")
         self.assertEqual(profile.university_email, "")
         self.assertEqual(profile.university, "")

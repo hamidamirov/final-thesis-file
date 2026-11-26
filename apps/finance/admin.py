@@ -339,7 +339,7 @@ class FinancialTipAdmin(admin.ModelAdmin):
 
 @admin.register(SavingChallenge)
 class SavingChallengeAdmin(admin.ModelAdmin):
-    list_display = ("title", "duration_days", "is_active", "created_at")
+    list_display = ("title", "duration_days", "task_frequency", "is_active", "created_at")
     list_filter = ("is_active", "duration_days")
     search_fields = ("title", "description")
 

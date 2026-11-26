@@ -5,6 +5,7 @@ from django.conf.urls.static import static
 from django.urls import path
 
 from apps.core.views import database_health, home, manage_admin_activity, save_preferences
+from apps.core.auth_views import EnvironmentPasswordResetView
 from apps.finance.account_views import (
     EmailVerificationLoginView, account_deletion_status, login_verify, request_account_deletion, verify_email_change,
 )
@@ -33,7 +34,7 @@ urlpatterns = [
     path("accounts/student-verification/", request_student_verification, name="request_student_verification"),
     path(
         "accounts/password-reset/",
-        auth_views.PasswordResetView.as_view(
+        EnvironmentPasswordResetView.as_view(
             template_name="registration/password_reset_form.html",
             email_template_name="registration/password_reset_email.html",
             subject_template_name="registration/password_reset_subject.txt",

@@ -1,0 +1,27 @@
+{% load ui l10n %}
+<article class="challenge-item">
+  <h3>{{ entry.challenge.title|translate:site_language }}</h3>
+  <p>{{ entry.challenge.description|translate:site_language|linebreaksbr }}</p>
+  <p>{% tr "Start date" %}: {{ entry.start_date|date:"DATE_FORMAT" }} · {{ entry.get_task_frequency_display }}</p>
+  <p><strong>{{ entry.completed_tasks }}/{{ entry.total_tasks }} {% tr "Tasks completed" %} · {{ entry.progress_percent }}%</strong></p>
+  <progress class="finance-track" max="100" value="{{ entry.progress_percent|unlocalize }}" aria-label="{% tr 'Challenge progress' %}"></progress>
+  {% if entry.completed_at %}
+    <p class="income">{% tr "Challenge completed. Well done!" %} · {{ entry.completed_at|date:"DATETIME_FORMAT" }}</p>
+  {% else %}
+    <p>{% tr "Every small step counts. Keep going!" %}</p>
+    <div class="challenge-tasks">
+    {% for task in entry.task_list %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="challenge_action" value="task">
+        <input type="hidden" name="enrollment_id" value="{{ entry.pk|unlocalize }}">
+        <input type="hidden" name="task_id" value="{{ task.pk|unlocalize }}">
+        <button type="submit" class="secondary" {% if task.completed_at or not task.available %}disabled{% endif %}>
+          {% if task.completed_at %}✓{% else %}○{% endif %}
+          {% if entry.task_frequency == 'weekly' %}{% tr "Week" %}{% else %}{% tr "Day" %}{% endif %} {{ task.position }} · {{ task.available_date|date:"DATE_FORMAT" }}
+        </button>
+      </form>
+    {% endfor %}
+    </div>
+  {% endif %}
+</article>

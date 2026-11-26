@@ -4,6 +4,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.core.ui_text import ui_lazy
+from decimal import Decimal
 
 
 def first_day_of_current_month():
@@ -108,6 +109,11 @@ class Budget(models.Model):
 
 
 class SavingsGoal(models.Model):
+    class Frequency(models.TextChoices):
+        DAILY = "daily", ui_lazy("Daily")
+        WEEKLY = "weekly", ui_lazy("Weekly")
+        MONTHLY = "monthly", ui_lazy("Monthly")
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -126,6 +132,8 @@ class SavingsGoal(models.Model):
         validators=[MinValueValidator(0)],
     )
     target_date = models.DateField(blank=True, null=True)
+    plan_frequency = models.CharField(max_length=7, choices=Frequency.choices, default=Frequency.MONTHLY, verbose_name=ui_lazy("Savings frequency"))
+    custom_plan_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))], verbose_name=ui_lazy("Your plan amount (optional)"))
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -154,9 +162,14 @@ class FinancialTip(models.Model):
 
 
 class SavingChallenge(models.Model):
+    class Frequency(models.TextChoices):
+        DAILY = "daily", ui_lazy("Daily")
+        WEEKLY = "weekly", ui_lazy("Weekly")
+
     title = models.CharField(max_length=160)
     description = models.TextField()
     duration_days = models.PositiveSmallIntegerField(default=7)
+    task_frequency = models.CharField(max_length=6, choices=Frequency.choices, default=Frequency.DAILY, verbose_name=ui_lazy("Task frequency"))
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -182,6 +195,9 @@ class UserChallenge(models.Model):
     )
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(blank=True, null=True)
+    start_date = models.DateField(default=timezone.localdate, verbose_name=ui_lazy("Start date"))
+    total_tasks = models.PositiveSmallIntegerField(default=7)
+    task_frequency = models.CharField(max_length=6, choices=SavingChallenge.Frequency.choices, default=SavingChallenge.Frequency.DAILY)
 
     class Meta:
         ordering = ["-started_at"]
@@ -194,6 +210,16 @@ class UserChallenge(models.Model):
 
     def __str__(self):
         return f"{self.user} — {self.challenge}"
+
+
+class ChallengeTask(models.Model):
+    enrollment = models.ForeignKey(UserChallenge, on_delete=models.CASCADE, related_name="tasks")
+    position = models.PositiveSmallIntegerField()
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [models.UniqueConstraint(fields=["enrollment", "position"], name="unique_challenge_task")]
 
 
 class StudentOffer(models.Model):

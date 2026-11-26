@@ -3,7 +3,7 @@ from secrets import randbelow, token_urlsafe
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
-from django.core.mail import get_connection, send_mail
+from apps.core.emailing import send_transactional_mail
 from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
@@ -66,15 +66,12 @@ def issue_code(request, authenticated_user, purpose, *, recipient=None):
         AccountVerification.Purpose.EMAIL: "Confirm your StudentBudget email change",
         AccountVerification.Purpose.STUDENT: "Verify your university email",
     }[purpose]
-    try:
-        sent = send_mail(
-            localize_ui(subject),
-            localize_ui("Your StudentBudget verification code is {code}.", code=code)
-            + "\n\n" + localize_ui("It expires in 2 minutes. If you did not request this, ignore this email."),
-            None, [recipient], connection=get_connection(timeout=15),
-        )
-    except OSError:
-        sent = 0
+    sent = send_transactional_mail(
+        localize_ui(subject),
+        localize_ui("Your StudentBudget verification code is {code}.", code=code)
+        + "\n\n" + localize_ui("It expires in 2 minutes. If you did not request this, ignore this email."),
+        recipient,
+    )
     if not sent:
         return "The verification email could not be sent. Please try again."
 

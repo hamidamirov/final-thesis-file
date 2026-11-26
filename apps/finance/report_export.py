@@ -1,4 +1,5 @@
 from io import BytesIO
+from decimal import Decimal
 
 from xlsxwriter import Workbook
 
@@ -8,6 +9,10 @@ from .models import Transaction
 
 
 def monthly_workbook(month, transactions, income, expenses, language, *, end_date=None):
+    transactions = list(transactions)
+    # Cached formula results must match this exact export snapshot.
+    income = sum((entry.amount for entry in transactions if entry.type == Transaction.Type.INCOME), Decimal("0"))
+    expenses = sum((entry.amount for entry in transactions if entry.type == Transaction.Type.EXPENSE), Decimal("0"))
     output = BytesIO()
     with Workbook(output, {"in_memory": True}) as workbook:
         sheet = workbook.add_worksheet(translate_ui("Finance report", language))
@@ -23,14 +28,18 @@ def monthly_workbook(month, transactions, income, expenses, language, *, end_dat
             "bg_color": "#ECF3FA", "font_color": "#173B67", "bold": True,
             "text_wrap": True, "valign": "vcenter", "indent": 1,
         })
-        money_format = "#,##0.00;[Red]-#,##0.00"
+        money_format = '+#,##0.00" EUR";[Red]-#,##0.00" EUR";0.00" EUR"'
+        soft_green = workbook.add_format({"font_color": "#63A27D"})
+        sheet.conditional_format(1, 3, max(3, 5 + len(transactions)), 3, {
+            "type": "cell", "criteria": ">", "value": 0, "format": soft_green,
+        })
         period = f"{month:%Y-%m-%d} – {end_date:%Y-%m-%d}" if month and end_date else translate_ui("All dates", language)
         sheet.merge_range(0, 0, 0, 4, f'{translate_ui("Finance report", language)}  ·  {period}', title)
         sheet.set_row(0, 36)
 
         for row, (label, value, fill) in enumerate((
             ("Total income", income, "#F6F8FB"),
-            ("Total expenses", expenses, "#F6F8FB"),
+            ("Total expenses", -expenses, "#F6F8FB"),
             ("Balance", income - expenses, "#E8F1FB"),
         ), start=1):
             summary_style = {
@@ -42,7 +51,14 @@ def monthly_workbook(month, transactions, income, expenses, language, *, end_dat
                 **summary_style, "num_format": money_format, "align": "right",
             })
             sheet.merge_range(row, 0, row, 2, translate_ui(label, language), summary)
-            sheet.write_number(row, 3, value, summary_amount)
+            last_row = 6 + len(transactions)
+            # Amount signs define totals independently of translated type labels.
+            formula = (
+                f'=SUMIF(D7:D{last_row},">0",D7:D{last_row})' if row == 1 and transactions else
+                f'=SUMIF(D7:D{last_row},"<0",D7:D{last_row})' if row == 2 and transactions else
+                '=SUM(D2:D3)' if row == 3 else '=0'
+            )
+            sheet.write_formula(row, 3, formula, summary_amount, float(value))
             sheet.set_row(row, 22)
 
         header_row = 5
@@ -70,7 +86,7 @@ def monthly_workbook(month, transactions, income, expenses, language, *, end_dat
                 text_style,
             )
             sheet.write_string(row, 2, entry.category, text_style)
-            sheet.write_number(row, 3, entry.amount, amount_style)
+            sheet.write_number(row, 3, entry.amount if is_income else -entry.amount, amount_style)
             sheet.write_string(row, 4, entry.note, text_style)
 
     output.seek(0)

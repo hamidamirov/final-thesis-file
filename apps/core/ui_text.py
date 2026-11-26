@@ -2,6 +2,8 @@ from django.utils.functional import lazy
 from django.utils.translation import get_language
 
 from .additional_ui_text import ADDITIONAL_UI_TEXT
+from .thesis_ui_text import THESIS_UI_TEXT
+ADDITIONAL_UI_TEXT.update(THESIS_UI_TEXT)
 
 
 TRANSLATIONS = {

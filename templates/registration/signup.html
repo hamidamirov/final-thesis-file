@@ -129,6 +129,7 @@
                 <div class="field-row {% if field.errors %}has-errors{% endif %}">{{ field }}</div>
               {% endif %}
               {{ field.errors }}
+              {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
               {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
               </div>
             {% endfor %}

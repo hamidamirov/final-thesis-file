@@ -21,8 +21,8 @@ def latest_student_request(user):
 
 def can_access_student_offers(profile, student_request):
     return bool(
-        profile.account_type == StudentProfile.AccountType.STUDENT
-        and student_request
+        student_request
+        and student_request.user_id == profile.user_id
         and student_request.status == StudentVerificationRequest.Status.APPROVED
     )
 

@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model, login as auth_login, update_sess
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.hashers import check_password, make_password
-from django.core.mail import get_connection, send_mail
+from apps.core.emailing import send_transactional_mail
 from django.db import IntegrityError, transaction
 from django.db.models import Q, Sum
 from django.http import FileResponse, HttpResponse
@@ -46,6 +46,8 @@ from .models import (
     first_day_of_current_month,
 )
 from .report_export import monthly_workbook
+from .savings_plans import savings_plan
+from .challenges import ChallengeStartForm, challenge_action, prepare_entries
 from .student_verification import can_access_student_offers, latest_student_request
 
 
@@ -55,18 +57,12 @@ REGISTRATION_RESEND_LIMIT = 3
 
 
 def _send_registration_code(email, code):
-    try:
-        return send_mail(
-            localize_ui("Verify your StudentBudget email"),
-            localize_ui("Your StudentBudget verification code is {code}.", code=code)
-            + "\n\n"
-            + localize_ui("It expires in 2 minutes. If you did not request this, ignore this email."),
-            None,
-            [email],
-            connection=get_connection(timeout=15),
-        )
-    except OSError:
-        return 0
+    return send_transactional_mail(
+        localize_ui("Verify your StudentBudget email"),
+        localize_ui("Your StudentBudget verification code is {code}.", code=code)
+        + "\n\n" + localize_ui("It expires in 2 minutes. If you did not request this, ignore this email."),
+        email,
+    )
 
 
 @transaction.atomic
@@ -279,35 +275,8 @@ def dashboard(request):
             messages.success(request, translate_ui("Password changed successfully.", language))
             return redirect("/dashboard/#my-profile")
 
-    if request.method == "POST" and request.POST.get("challenge_action") == "start":
-        challenge = get_object_or_404(
-            SavingChallenge, pk=request.POST.get("challenge_id"), is_active=True
-        )
-        UserChallenge.objects.get_or_create(user=request.user, challenge=challenge)
-        messages.success(
-            request,
-            translate_ui("You joined the {title} challenge.", language, title=challenge.title),
-        )
-        return redirect("home")
-    if request.method == "POST" and request.POST.get("challenge_action") == "complete":
-        enrollment = get_object_or_404(
-            UserChallenge,
-            pk=request.POST.get("enrollment_id"),
-            user=request.user,
-            challenge__is_active=True,
-        )
-        if enrollment.completed_at is None:
-            enrollment.completed_at = timezone.now()
-            enrollment.save(update_fields=["completed_at"])
-            messages.success(
-                request,
-                translate_ui(
-                    "You completed the {title} challenge.",
-                    language,
-                    title=enrollment.challenge.title,
-                ),
-            )
-        return redirect("home")
+    if request.method == "POST" and request.POST.get("challenge_action"):
+        return challenge_action(request)
 
     form_type = request.POST.get("form_type") if request.method == "POST" else ""
     user_transactions = Transaction.objects.filter(user=request.user)
@@ -346,8 +315,17 @@ def dashboard(request):
         contribution_goal_id = goal.pk
         contribution_form = GoalContributionForm(request.POST, auto_id=f"id_goal_{goal.pk}_%s")
         if contribution_form.is_valid():
-            goal.saved_amount += contribution_form.cleaned_data["amount"]
-            goal.save(update_fields=["saved_amount"])
+            with transaction.atomic():
+                goal = SavingsGoal.objects.select_for_update().get(pk=goal.pk, user=request.user)
+                updated_amount = goal.saved_amount + contribution_form.cleaned_data["amount"]
+                if updated_amount > Decimal("9999999999.99"):
+                    contribution_form.add_error("amount", localize_ui("The saved total exceeds the supported amount."))
+                else:
+                    goal.saved_amount = updated_amount
+                    goal.save(update_fields=["saved_amount"])
+            if contribution_form.errors:
+                messages.error(request, localize_ui("The saved total exceeds the supported amount."))
+                return redirect("/dashboard/#savings-goals")
             messages.success(
                 request,
                 translate_ui("Progress updated for {name}.", language, name=goal.name),
@@ -416,10 +394,8 @@ def dashboard(request):
             contribution_form if goal.pk == contribution_goal_id
             else GoalContributionForm(auto_id=f"id_goal_{goal.pk}_%s")
         )
-        goal.progress_percent = min(
-            100, round(float(goal.saved_amount / goal.target_amount * 100))
-        )
-        goal.remaining_amount = max(Decimal("0.00"), goal.target_amount - goal.saved_amount)
+        for name, value in savings_plan(goal).items():
+            setattr(goal, name, value)
     financial_tips = FinancialTip.objects.filter(is_active=True)
     available_offers = StudentOffer.objects.filter(is_active=True).filter(
         Q(valid_until__isnull=True) | Q(valid_until__gte=timezone.localdate())
@@ -434,15 +410,9 @@ def dashboard(request):
         available_offers = available_offers.filter(category=selected_offer_category)
     else:
         selected_offer_category = ""
-    saving_challenges = list(SavingChallenge.objects.filter(is_active=True))
-    challenge_entries = {
-        entry.challenge_id: entry
-        for entry in UserChallenge.objects.filter(
-            user=request.user, challenge__in=saving_challenges
-        )
-    }
-    for challenge in saving_challenges:
-        challenge.user_entry = challenge_entries.get(challenge.pk)
+    challenge_entries = prepare_entries(request.user)
+    joined_ids = {entry.challenge_id for entry in challenge_entries}
+    saving_challenges = SavingChallenge.objects.filter(is_active=True).exclude(pk__in=joined_ids)
 
     report_range = DateRangeForm(request.GET, month_key="month", default_month=True)
     report_transactions = report_range.filter(user_transactions)
@@ -499,6 +469,10 @@ def dashboard(request):
             "offer_categories": offer_categories,
             "selected_offer_category": selected_offer_category,
             "saving_challenges": saving_challenges,
+            "active_challenges": [entry for entry in challenge_entries if not entry.completed_at],
+            "completed_challenges": [entry for entry in challenge_entries if entry.completed_at],
+            "challenge_history": challenge_entries,
+            "challenge_start_form": ChallengeStartForm(),
             "current_month": month_start,
             "report_range": report_range,
             "report_income": report_income,

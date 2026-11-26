@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
@@ -32,7 +33,10 @@ class StudentProfileForm(forms.ModelForm):
             profile.profile_picture = ""
 
         if commit:
-            profile.save()
+            if profile.pk:
+                profile.save(update_fields=["university", "profile_picture"])
+            else:
+                profile.save()
             if old_picture_name and (new_picture or remove_picture):
                 picture_storage.delete(old_picture_name)
         return profile
@@ -84,8 +88,18 @@ class BudgetForm(PastOrTodayDatesMixin, forms.ModelForm):
 class SavingsGoalForm(forms.ModelForm):
     class Meta:
         model = SavingsGoal
-        fields = ["name", "target_amount", "target_date"]
+        fields = ["name", "target_amount", "target_date", "plan_frequency"]
         widgets = {"target_date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+
+    def clean(self):
+        data = super().clean()
+        # Old goals without a deadline remain editable; a new plan needs one.
+        if not self.instance.pk and not data.get("target_date"):
+            self.add_error("target_date", ui_lazy("Choose a target date for your savings plan."))
+        if data.get("target_date") and data["target_date"] < timezone.localdate():
+            if not self.instance.pk or data["target_date"] != self.instance.target_date:
+                self.add_error("target_date", ui_lazy("Choose today or a future target date."))
+        return data
 
 
 class GoalContributionForm(forms.Form):
@@ -166,6 +180,18 @@ class TransactionForm(PastOrTodayDatesMixin, forms.ModelForm):
 
 class RegistrationForm(UserCreationForm):
     email = forms.EmailField(required=True)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].max_length = 12
+        self.fields["username"].widget.attrs.update({"maxlength": 12, "data-username-limit": 12, "data-limit-message": ui_lazy("Username must contain at most 12 characters.")})
+        self.fields["username"].help_text = ui_lazy("Use at most 12 characters: letters, digits and @/./+/-/_ only.")
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if len(username) > 12:
+            raise forms.ValidationError(ui_lazy("Username must contain at most 12 characters."))
+        return super().clean_username()
 
     class Meta:
         model = get_user_model()

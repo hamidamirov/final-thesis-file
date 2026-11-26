@@ -1,0 +1,262 @@
+STUDENTBUDGET — PRE-DEFENSE ÜÇÜN TEXNİKİ DƏYİŞİKLİK HESABATI
+Tarix: 26 noyabr 2026
+Layihə: C:\Users\admin\Desktop\final thesis file
+
+STATUS VƏ İŞİN ƏHATƏSİ
+
+İstifadəçinin mesajındakı Footer tələbi və əlavə etdiyi Pasted text.txt faylındakı funksional tələblər tətbiq edildi. Mövcud Django layihəsi üzərində iş görüldü; sayt yenidən yaradılmadı. Əsas rənglər, menyular və masaüstü quruluş saxlanıldı. Mobil header-də ekran daşması düzəldildi.
+
+Dəyişikliklər lokal nüsxədədir. Git commit, GitHub push və Render deploy edilmədi. Production bazasına qoşulma və ya migration tətbiqi edilmədi. Lokal MySQL-də əlavə migration-lar tətbiq edildi; əvvəlki transaction, savings goal və user challenge qeyd saylarının dəyişmədiyi yoxlanıldı. İstifadəçilərin adları və maliyyə qeydləri silinmədi. İstifadəçinin ayrıca SQL fayllarına toxunulmadı.
+
+1. LAYİHƏNİN ANALİZİ
+
+Backend Python və Django 5.2, lokal baza MySQL, frontend Django HTML şablonları, CSS və JavaScript üzərindədir. Yeni paket asılılığı əlavə edilmədi. Excel export mövcud XlsxWriter ilə işləyir. Tərcümə sistemi Django dil sessiyası və apps/core/ui_text.py lüğətləri ilə idarə olunur.
+
+Autentifikasiya: parol hash-ləri, qeydiyyat email OTP-si, girişin ikinci OTP mərhələsi, Axes cəhd məhdudlaşdırması, email dəyişməsinin və hesab silinməsi sorğusunun təsdiqlənməsi mövcuddur. OTP müddəti 2 dəqiqədir. Mövcud resend, lockout və sessiya bağlanması mexanizmləri saxlanıldı.
+
+Student statusu My profile-dan ayrıca təsdiqlənir. Student offers yalnız təsdiqlənmiş tələbəyə açılır. Administrator email masking saxlanıldı. Transaction, Budget, SavingsGoal, UserChallenge və yeni ChallengeTask admin paneldə qeydiyyata alınmadı; şəxsi maliyyə qeydləri üçün admin giriş bölməsi əlavə edilmədi. Yeni admin Analytics Dashboard yaradılmadı.
+
+2. DƏYİŞƏN VƏ ƏLAVƏ OLUNAN FUNKSİYALAR
+
+Footer:
+Mövcud footer-bottom mətninin yerinə birbaşa aşağıdakı mətn qoyuldu:
+© 2026 Hamid Amirov · Information Systems and Cyber Security (ISCS) · Vilnius University
+Yeni footer yaradılmadı. Mövcud CSS, şrift, ölçü, rəng və mövzu qaydaları dəyişdirilmədi. İstifadəçinin verdiyi xüsusi ad/proqram/universitet mətni bütün dil versiyalarında eynidir.
+
+Username:
+Yeni signup üçün limit frontend-də maxlength=12 və backend form yoxlaması ilə tətbiq edildi. Limit aşılmağa çalışıldıqda lokalizə olunmuş xəbərdarlıq göstərilir. Mövcud auth_user.username və PendingRegistration.username sütunları 150 simvol olaraq saxlanıldı; köhnə uzun username-lər və onların giriş imkanı qorundu. Admin vasitəsilə istifadəçi idarəetməsinin model limiti dəyişdirilmədi.
+
+Password Strength Indicator:
+Qeydiyyat, My profile-da parol dəyişməsi və password reset təsdiqində real vaxt göstəricisi əlavə olundu. Beş tərkib şərti göstərilir: ən azı 8 simvol, böyük hərf, kiçik hərf, rəqəm, xüsusi simvol. Yerinə yetirilmiş tələb yaşıl işarə ilə göstərilir. 0–2 şərt Weak, 3–4 Medium, 5 Strong sayılır. Bu tərkib göstəricisidir; parolun sındırılma müddətini hesablayan alqoritm deyil. Serverdə oxşarlıq, ümumi parol və digər mövcud yoxlamalar aktivdir. Strong görünən parol serverdə əlavə yoxlamadan keçməyə bilər.
+
+Kiçik hərf tələbi backend siyasətinə də əlavə edildi. Köhnə hash-lər və mövcud parollar dəyişdirilmədi; bu siyasət yeni parol yaradılarkən və dəyişdirilərkən tətbiq olunur. Parolu göstər/gizlət düymələri saxlanıldı.
+
+Savings Goals:
+Weekly və Monthly plan seçimi əlavə edildi. Sistem qalan məbləğ və son tarix əsasında tövsiyəni hesablayır. İstifadəçinin custom plan məbləği ayrıca saxlanılır və Edit vasitəsilə dəyişdirilə bilir. Boş custom məbləğ avtomatik tövsiyədən istifadə etməyə imkan verir; tövsiyə fərdi məbləği avtomatik əvəz etmir.
+
+İstifadəçi istənilən vaxt əlavə yığım daxil edə bilər. Hər uğurlu əlavə yığımdan sonra tövsiyə qalan balansdan yenidən hesablanır. Məqsəd kartında saved, target, remaining, deadline, plan frequency, tövsiyə, fərdi plan məbləği, qalan dövrlər, status və progress göstərilir. Məbləğlər Decimal ilə hesablanır.
+
+Tamamlanmış məqsəddə progress maksimum 100%, remaining və tövsiyə 0 olur. Hədəfdən artıq yığım saxlanılır; əvvəlki funksionallıq məhdudlaşdırılmadı. Vaxtı bitmiş və hələ tamamlanmamış məqsəddə tövsiyə əvəzinə son tarixi yeniləmə mesajı göstərilir. Köhnə, son tarixi olmayan məqsədlər saxlanılır və redaktə edilə bilir; plan tövsiyəsi üçün tarix əlavə etmək təklif olunur. Yeni plan yaradılarkən hədəf tarix tələb edilir. Son tarix bugünkü və ya gələcək tarix ola bilər.
+
+Mənfi, sıfır, qeyri-rəqəm, həddən böyük məbləğlər və etibarsız plan seçimi rədd edilir. Paralel yığım əlavələrində itirilmiş yeniləmənin qarşısını almaq üçün transaction.atomic və select_for_update istifadə olunur. Database Decimal sərhədini aşan ümumi məbləğ saxlanılmır.
+
+Saving Challenges:
+Admin challenge tərifində Daily və Weekly tezlik seçə bilir. İstifadəçi challenge başlayarkən başlama tarixi seçir; gələcək başlama tarixi qəbul olunmur. Gündəlik challenge-da hər gün, həftəlikdə hər həftə üçün ayrıca tapşırıq yaradılır. Başlama anındakı tezlik və tapşırıq sayı enrollment-də saxlanılır ki, adminin sonrakı tərif dəyişikliyi istifadəçinin mövcud progress-ini dəyişdirməsin.
+
+Hər tapşırıq interaktiv düymə ilə tamamlanır. Gələcək tapşırıqlar hələlik deaktivdir; keçmiş tapşırıq sonradan tamamlana bilər. Tamamlanmış tapşırığı təkrar göndərmək sayğacı artırmır. Unique constraint və enrollment kilidi təkrar qeydlərin qarşısını alır. Active challenges, Completed challenges və açılan Challenge history göstərilir. Sayğac, progress bar, faiz, motivasiya və uğur mesajları əlavə edildi. Səhifə yenilənəndə və yenidən girişdə nəticələr database-dən bərpa olunur. Admin tərəfindən deaktiv edilən challenge-ın mövcud istifadəçi tarixçəsi itmir.
+
+Əvvəlki tamamlanmış challenge qeydləri migration zamanı tamamlanmış tapşırıqlara çevrilir və completed_at saxlanılır. Əvvəlki aktiv enrollment-lər üçün boş tapşırıqlar yaradılır. Orijinal started_at audit tarixi qorunur. Əvvəlcədən verilmiş “Make a weekly savings contribution” challenge tərifi həftəlik olaraq düzəldildi; mövcud enrollment snapshot-ları dəyişdirilmədi.
+
+Excel:
+Income müsbət, Expense mənfi rəqəmdir. Gəlirlər yaşıl, xərclər qırmızı rəngli rəqəm formatı ilə göstərilir. EUR valyuta və yyyy-mm-dd tarix formatları istifadə olunur. Başlıqlar, yumşaq sətir rəngləri, mətn sətirlənməsi, sütun enləri və əvvəlki filtr tarixləri saxlanıldı. Cədvəl filter oxları geri qaytarılmadı. Total income, Total expenses və Balance artıq Excel formuludur. Export sətirlərindəki istifadəçi qeydi/katqoriya Excel formulu kimi icra edilmir.
+
+Password Reset:
+Yeni PublicPasswordResetForm linkin hostunu sorğunun localhost və ya Host başlığından götürmür. SITE_PUBLIC_URL konfiqurasiyası əsas götürülür; o yoxdursa Render-in RENDER_EXTERNAL_URL dəyişəni istifadə olunur. URL public HTTPS origin olmalıdır. Localhost, private IP, uyğun olmayan scheme və origin formatları qəbul edilmir. Düzgün public origin yoxdursa məktub göndərilmir, tərcüməli konfiqurasiya xətası göstərilir.
+
+Django-nun mövcud birdəfəlik token mexanizmi qorunur. Parol dəyişdikdən sonra köhnə reset token-i etibarsız olur. PASSWORD_RESET_TIMEOUT ayrıca dəyişdirilmədi: hazırkı Django default dəyəri 259200 saniyə, yəni 3 gündür. Tokenin müddəti keçməsi və təkrar istifadəsi test edildi. Reset səhifələrinə mövcud dil/mövzu seçimi uyğun üslubda əlavə edildi; dark mode və mobil görünüş yoxlanıldı.
+
+3. E-POÇT ÇATDIRILMASI: NƏ YOXLANILDI, NƏ QALDI?
+
+Lokal konfiqurasiyada SMTP backend, 587 portu, TLS aktiv, SSL deaktivdir. Göndərən ünvan SMTP hesabı ilə uyğundur. Hesab ünvanı və parollar hesabatda açıqlanmır. Qeydiyyat və hesab təsdiqi məktubları ümumi transactional mail helper-dən istifadə edir; 15 saniyə timeout, UTF-8 və SMTP/şəbəkə xətalarının idarə olunması tətbiq edildi. Django standart Date və Message-ID başlıqlarını yaradır. Məktubun qısa OTP mətni və 2 dəqiqəlik müddəti qorundu. EMAIL_USE_SSL konfiqurasiya seçimi əlavə edildi; TLS və SSL eyni vaxtda aktiv edilməməlidir.
+
+Professorun Spam qovluğuna düşən konkret məktubunun Received / Authentication-Results başlıqları təqdim edilmədiyindən dəqiq səbəb təsdiqlənməyib. Mövcud göndərən Gmail domenindədir; gmail.com üçün SPF, DKIM və DMARC qeydlərini istifadəçi DNS-də qura bilməz. Bu domeni Google idarə edir. Öz domenindən istifadə edilərsə, email provayderinin verdiyi SPF və DKIM qeydləri, uyğun From domeni və DMARC siyasəti domenin DNS panelində qurulmalıdır. Dəqiq DNS dəyərləri provayder və domen bilinmədən uydurulmayıb.
+
+Manual yoxlama: Render-dən test email-i göndər, qəbul edən Gmail/Outlook-da original headers bölməsində SPF/DKIM/DMARC nəticələrini yoxla. Fərdi Gmail və universitet mailbox-ında OTP və reset məktublarını test et. Spam-a düşməməyə zəmanət verilmir; bu nəticə provayder reputasiyasından və qəbul edən serverin siyasətindən də asılıdır. Bu işdə real mailbox-a test məktubu göndərilmədi.
+
+4. DATABASE DƏYİŞİKLİKLƏRİ
+
+SavingsGoal (finance_savingsgoal):
+- plan_frequency: CharField(7), weekly/monthly, default monthly.
+- custom_plan_amount: DecimalField(12,2), null/blank, minimum 0.01.
+Hesablamanın girişləri və istifadəçi seçimi saxlanılır. Tövsiyə ayrıca köhnələ bilən rəqəm kimi saxlanılmır; mövcud saved_amount və target_date əsasında oxunarkən hesablanır.
+
+SavingChallenge (finance_savingchallenge):
+- task_frequency: CharField(6), daily/weekly, default daily.
+
+UserChallenge (finance_userchallenge):
+- start_date: DateField.
+- total_tasks: PositiveSmallIntegerField.
+- task_frequency: CharField(6), enrollment snapshot.
+Mövcud user, challenge, started_at, completed_at və unique user/challenge məhdudiyyəti qorundu.
+
+Yeni ChallengeTask (finance_challengetask) cədvəli:
+- id: avtomatik BigAutoField primary key.
+- enrollment: UserChallenge ForeignKey, related_name=tasks.
+- position: PositiveSmallIntegerField.
+- completed_at: nullable DateTimeField.
+- unique_challenge_task: enrollment + position birlikdə unikaldır.
+
+Yeni migration-lar:
+- 0019_savingchallenge_task_frequency_and_more.py: əlavə sahələr və ChallengeTask cədvəli.
+- 0020_preserve_challenge_progress.py: əvvəlki enrollment progress-inin qorunaraq çevrilməsi.
+- 0021_weekly_seed_challenge.py: yalnız dəyişdirilməmiş bundled weekly challenge tərifinin tezliyi.
+
+Əvvəlki işdən qalan 0018_reconcile_approved_student_profiles.py də hələ push olunmamış fayllar arasındadır. O, Approved sorğu ilə Other user profilinin uyğunsuzluğunu düzəldir. Bu, bugünkü yeni tələblərdən əvvəl hazırlanmış düzəlişdir; deployment paketində unudulmamalıdır.
+
+Heç bir user, transaction, budget və savings goal cədvəli silinmədi və ya sıfırlanmadı. Auth username sütununun ölçüsü dəyişdirilmədi. Baza MySQL olaraq qaldı.
+
+5. HESABLAMA QAYDALARI
+
+Savings Goals:
+R = max(target_amount - saved_amount, 0).
+Progress = min(100, max(0, round(saved_amount / target_amount * 100))).
+Həftəlik N = max(1, ceil(qalan_gün / 7)).
+Aylıq N: bugünkü günə bağlı təqvim aylıq intervallarının sayı. Son ayın həmin günü yoxdursa, ayın son günü götürülür; qismən qalan son interval yuxarı yuvarlaqlaşdırılır. Ay sabit 30 gün hesab edilmir.
+Recommended = ceil_to_cent(R / N), yəni sentə qədər yuxarı yuvarlaqlaşdırma.
+Məsələn: 10 tam təqvim ayı, target 3000 EUR və saved 0 EUR -> 300 EUR/ay.
+Son tarix bu gündürsə N=1 olur. Vaxtı bitmiş və tamamlanmamış məqsəddə tövsiyə yoxdur. Tamamlanmış məqsəddə tövsiyə 0-dır. Custom plan bu formulu dəyişdirmir; ayrıca istifadəçi seçimi kimi göstərilir.
+
+Saving Challenges:
+Daily total_tasks = max(1, duration_days).
+Weekly total_tasks = max(1, ceil(duration_days / 7)).
+completed_tasks = completed_at boş olmayan tapşırıqların sayı.
+Progress = min(100, round(completed_tasks / total_tasks * 100)).
+Məsələn: 3 / 7 * 100 -> 43%.
+i-ci tapşırığın aktivləşmə tarixi = start_date + (i-1) * interval_days.
+interval_days Daily üçün 1, Weekly üçün 7-dir. Bütün tapşırıqlar tamamlandıqda enrollment.completed_at yazılır.
+
+Excel:
+Məlumatlar 7-ci sətirdən başlayır; məbləğ D sütunundadır. Son məlumat sətiri L olarsa:
+D2 = SUMIF(D7:DL,">0",D7:DL)
+D3 = SUMIF(D7:DL,"<0",D7:DL)
+D4 = SUM(D2:D3)
+Burada DL real son hüceyrə ilə əvəz edilir, məsələn D9.
+Boş hesabatda gəlir və xərc üçün =0 yazılır. Expense artıq mənfi olduğundan balansda ikinci dəfə çıxılmır. 1500, -400, -100 nümunəsində income=1500, expenses=-500, balance=1000 olur.
+XlsxWriter-in formula cache nəticələri eyni export snapshot-ının sətirlərindən hesablanır ki, faylı əvvəlcə göstərən proqram da düzgün yekun göstərsin. Excel açıldıqda formullar yenidən hesablana bilər. CSV route saxlanıldı; bu dəyişiklik Excel/XLSX-a tətbiq edildi.
+
+6. YENİ VƏ YENİLƏNƏN FUNCTIONAL REQUIREMENTS
+
+FR-01: Yeni signup username-i maksimum 12 simvol olmalıdır; əvvəlki hesablar işləməlidir.
+FR-02: Parol tərkibi real vaxtda beş şərt və üç səviyyə ilə göstərilməlidir.
+FR-03: Server parol siyasətini müstəqil tətbiq etməlidir.
+FR-04: Məqsəd üçün weekly/monthly tövsiyə qalan vaxt və məbləğdən hesablanmalıdır.
+FR-05: Custom plan məbləği tövsiyədən ayrı saxlanılmalı və dəyişdirilə bilməlidir.
+FR-06: Əlavə yığım məqsəd balansını və tövsiyəni yeniləməlidir.
+FR-07: Challenge enrollment üçün tarix və gündəlik/həftəlik tapşırıqlar yaradılmalıdır.
+FR-08: Hər tapşırıq yalnız bir dəfə tamamlanmalı və gələcək tapşırıq vaxtından əvvəl tamamlanmamalıdır.
+FR-09: Aktiv/tamamlanmış challenge-lar, tarixçə, sayğac və progress saxlanılmalıdır.
+FR-10: XLSX gəlir/xərci işarəli məbləğlərlə və formula yekunları ilə export etməlidir.
+FR-11: Reset linki etibarlı public HTTPS origin istifadə etməli, tokenin expiry və birdəfəlik istifadəsi qorunmalıdır.
+FR-12: Yeni istifadəçi mətnləri EN/AZ/LT/UK dillərində və hər iki mövzuda işləməlidir.
+FR-13: Mövcud footer müəllif/proqram/universitet mətni ilə əvəz edilməlidir.
+
+7. NON-FUNCTIONAL REQUIREMENTS VƏ TƏHLÜKƏSİZLİK
+
+Məxfilik və role authorization tələbləri saxlanıldı. Yeni tapşırıq əməliyyatları yalnız sahib istifadəçi üçün mümkündür; başqa istifadəçinin enrollment/goal ID-si ilə əməliyyat 404 verir. POST əməliyyatlarında mövcud CSRF middleware aktivdir. Malformed və həddən böyük challenge ID-ləri təhlükəsiz rədd edilir.
+
+Məbləğlər Decimal ilə hesablanır, database sərhədləri yoxlanılır. Paralel update-lər üçün row lock istifadə olunur. Təkrarlanan completion idempotentdir. Excel-də istifadəçi mətni formula kimi yazılmır. Password reset origin request Host-a etibar etmir. Parol və OTP açıq mətnlə database-ə əlavə edilmədi. Email masking və maliyyə modellərinin admin-dən çıxarılması qorundu.
+
+Responsive görünüş, lokallaşdırma, dark/light mode və mövcud məlumatların migration-la qorunması genişləndirildi. Yeni performans SLA-sı, yük testi və ya formal WCAG uyğunluğu iddia edilmir. Challenge tapşırıqları prefetch edilir; hesabat snapshot-ı export zamanı yaddaşda toplanır. Çox böyük məlumat həcmində ayrıca performans sınağı gələcək işdir.
+
+8. TESTLƏR VƏ MƏHDUDİYYƏTLƏR
+
+Django System Check: keçdi.
+Yekun tam avtomatik test paketi: 45 test, 45 uğurlu, 0 failure/error; müddət 99.702 saniyə. Son UI/migration düzəlişlərindən sonra ayrıca 4 hədəf testi və ID/CSRF/reset üçün 2 hədəf testi də keçdi. JavaScript syntax və git diff --check yoxlamaları keçdi.
+Sonrakı qeydiyyat düzəlişi: artıq mövcud username (eyni və fərqli böyük/kiçik hərflə) təqdim ediləndə clean_username metodunda len(None) xətası aradan qaldırıldı. Bunun üçün yeni regression testi əlavə olundu. Bu düzəlişdən sonra 7 əlaqəli qeydiyyat/OTP/username testi uğurla keçdi; bütün geniş paket yenidən işlədilmədi. Hazırkı test sayı yeni testlə 46-dır.
+Migration model check: No changes detected.
+Lokal MySQL migration tətbiqi və migrate --check: keçdi.
+Migration əvvəl/sonra maliyyə qeyd saylarının qorunması: keçdi.
+Avtomatik testlər ayrıca SQLite in-memory test bazasında işlədildi; bunlar production bazasında işlədilmədi. Lokal MySQL-də schema tətbiqi ayrıca təsdiqləndi. MySQL üzərində çoxprosesli concurrency stress testi aparılmadı.
+
+Test əhatəsi: username sərhədləri və köhnə username ilə giriş; backend parol siyasəti; OTP vaxt/cəhd/resend və login security; admin email masking və şəxsi modellərə giriş qadağası; student verification/role access; account deletion; date range/report regression; savings dövr/rounding/expired/completed/custom plan/contribution/ownership; gündəlik/həftəlik challenge, təkrar və gələcək completion, sessiyadan sonra persistence, legacy migration; XLSX signed amounts, formula/cached totals və formula injection müdafiəsi; reset public URL, etibarsız URL, expiry, təkrar istifadə, yeni parolla login; dörd dil və hər iki mövzu; CSRF və malformed ID-lər.
+
+Brauzer yoxlamaları: signup-da Weak/Strong və işarələr; dörd dil düyməsi; mobil light/dark görünüş; nümunə məlumatlarla yığım kartları və 3/7=43% challenge; mobil header daşmasının aradan qaldırılması. Əsas MySQL qeydlərini dəyişdirməmək üçün dashboard vizual QA-sında ayrıca in-memory nümunə məlumatları istifadə edildi.
+
+Manual olaraq tamamlanmalı yoxlamalar:
+- Render-də real qeydiyyat/giriş OTP-sinin fərdi Gmail və universitet email-inə çatması.
+- Spam konkret məktubunun Authentication-Results başlıqları.
+- Render public URL-si üzərində emaildən reset linkinin açılması, yeni parol və 2FA ilə tam giriş.
+- Microsoft Excel-də açılma, real recalculation, yaşıl/qırmızı valyuta formatı və çap görünüşü. XLSX strukturu və cached nəticələr avtomatik yoxlanıb, Excel mühərrikində recalculation işə salınmayıb.
+- Fiziki telefon, fərqli brauzer və geniş real ekran/uzun mətn kombinasiyaları. Brauzerdə responsive yoxlama aparılıb, bütün cihazlar üçün iddia edilmir.
+
+9. HAZIR OLANLAR VƏ MANUAL KONFİQURASİYA
+
+Footer, signup limit, password indicator, backend lowercase qaydası, savings planları, task-based challenges, lokalizə edilmiş yeni UI, Excel formulları və public-origin reset mexanizmi lokal olaraq hazırdır.
+
+Lokal SITE_PUBLIC_URL hələ təyin edilməyib. İstifadəçidən Render public URL-si soruşuldu. Render öz RENDER_EXTERNAL_URL dəyərini verirsə avtomatik fallback işləyir. Custom domen varsa SITE_PUBLIC_URL=https://real-domain formasında yalnız origin təyin edilməlidir. Lokal testdən production bazasının fərqli olması halında, lokal yaradılan tokeni production hesabı üçün test saymaq olmaz; real reset sorğusu Render saytından başlanmalıdır.
+
+Production SMTP/DNS/mailbox nəticələri və canlı deployment bu işdə təsdiqlənməyib. Secrets dəyişdirilmədi və ya hesabatda göstərilmədi.
+
+10. DİAQRAMLARDA YENİLƏNMƏLİ HİSSƏLƏR
+
+Use Case Diagram: savings plan seçimi/redaktəsi, task completion və history.
+ERD/Class Diagram: SavingsGoal plan sahələri, SavingChallenge tezliyi, UserChallenge snapshot sahələri, yeni ChallengeTask və unique əlaqə.
+Activity Diagram: məqsəd yarat -> plan hesabla -> yığım əlavə et -> tövsiyəni yenilə; challenge başla -> vaxtı çatmış tapşırıq -> completion/progress.
+Sequence Diagram: task POST -> ownership + lock -> completion -> progress; reset request -> public origin -> email token -> valid new password -> login OTP.
+UI screenshots: signup strength, savings plan kartı, aktiv/tamamlanmış challenge və yenilənən footer.
+Mövcud admin/private-finance ayrılığı diaqramlarda saxlanmalıdır; yeni Analytics Dashboard əlavə edilməyib.
+
+11. RENDER-Ə DEPLOY PLANI — HAZIRDA İCRA EDİLMƏYİB
+
+1) Əvvəl istifadəçi lokal dəyişiklikləri yoxlayıb təsdiq etməlidir. Sonra ayrıca göstərişlə commit/push edilə bilər.
+2) Production MySQL backup-ı və bərpa imkanı yoxlanmalıdır. Bu hesabatdakı lokal migration uğuru production backup-ını əvəz etmir. Production migration ayrıca razılaşdırılmalıdır.
+3) Mövcud Render service-in repo/branch və MySQL konfiqurasiyasını saxla. PostgreSQL-ə keçid tələb olunmur. Build və Start command-ları bu işdə dəyişdirilmədi.
+4) Environment bölməsində real public HTTPS origin üçün SITE_PUBLIC_URL təyin et və ya RENDER_EXTERNAL_URL fallback-ını yoxla. Mövcud EMAIL_* və DEFAULT_FROM_EMAIL dəyərlərini provayderə uyğun saxla; heç bir secret repo-ya əlavə edilməməlidir.
+5) Təsdiqdən sonra mövcud release/pre-deploy prosesində python manage.py migrate --noinput və python manage.py collectstatic --noinput işlədilməlidir. Pre-deploy/shell imkanları service planından asılı ola bilər. Mövcud pipeline artıq bunları edirsə təkrar yeni mexanizm qurmağa ehtiyac yoxdur. python manage.py check və python manage.py migrate --check ilə nəticəni yoxla.
+6) Render Dashboard -> Manual Deploy -> Deploy latest commit ilə təsdiqlənmiş versiyanı aç. Auto-deploy aktivdirsə push da deploy başlada bilər; bunu push-dan əvvəl yoxla.
+7) Deployment logs-da migration və static xətalarını yoxla, sonra yuxarıdakı manual smoke testləri public URL-də et. Əvvəlki məlumatların saxlanıldığını yoxla.
+8) Problem yaranarsa əvvəlcə kod rollback planından istifadə et. Yeni sütun/cədvəlləri silən reverse migration məlumat itkisi yarada bilər; belə əməliyyat bu işdə icra edilməyib və ayrıca təsdiqsiz edilməməlidir.
+
+Mənbələr:
+Google Email sender guidelines: https://support.google.com/mail/answer/81126?hl=en
+Django password reset sənədləri: https://docs.djangoproject.com/en/5.2/topics/auth/default/
+Django settings / PASSWORD_RESET_TIMEOUT: https://docs.djangoproject.com/en/5.2/ref/settings/
+Render environment variables: https://render.com/docs/environment-variables
+Render deploys: https://render.com/docs/deploys
+
+12. DƏYİŞƏN VƏ YENİ FAYLLAR
+
+Aşağıdakı avtomatik siyahı hesabatın sonunda əlavə olunur. Siyahıya əvvəlki işdən qalan push edilməmiş student approval düzəlişləri də daxildir; onlar ayrıca yeni professor tələbi kimi təqdim edilmir. Untitled-1.sql bu işin hissəsi deyil.
+
+Dəyişdirilən mövcud fayllar:
+- .env.example
+- apps/core/password_validation.py
+- apps/core/tests.py
+- apps/core/ui_text.py
+- apps/finance/account_verification.py
+- apps/finance/admin.py
+- apps/finance/forms.py
+- apps/finance/models.py
+- apps/finance/report_export.py
+- apps/finance/student_verification.py
+- apps/finance/tests.py
+- apps/finance/views.py
+- config/settings.py
+- config/urls.py
+- templates/core/home.html
+- templates/finance/dashboard.html
+- templates/registration/password_change_form.html
+- templates/registration/password_reset_complete.html
+- templates/registration/password_reset_confirm.html
+- templates/registration/password_reset_done.html
+- templates/registration/password_reset_form.html
+- templates/registration/signup.html
+
+Yeni fayllar:
+- apps/core/auth_forms.py
+- apps/core/emailing.py
+- apps/core/static/core/auth_preferences.css
+- apps/core/static/core/password_strength.css
+- apps/core/static/core/password_strength.js
+- apps/core/thesis_ui_text.py
+- apps/finance/challenges.py
+- apps/finance/migrations/0018_reconcile_approved_student_profiles.py
+- apps/finance/migrations/0019_savingchallenge_task_frequency_and_more.py
+- apps/finance/migrations/0020_preserve_challenge_progress.py
+- apps/finance/migrations/0021_weekly_seed_challenge.py
+- apps/finance/savings_plans.py
+- apps/finance/test_predefense.py
+- reports/pre-defense-2026-11-26.txt
+- templates/includes/challenge_entry.html
+- templates/includes/password_strength.html
+
+SONRAKI ƏLAVƏ — GÜNDƏLİK YIĞIM PLANI
+Savings Goals üçün Daily / Weekly / Monthly seçimi mövcuddur. Daily seçiləndə N=max(1, son tarixə qalan gün sayı), tövsiyə isə qalan məbləğ/N, sentə qədər yuxarı yuvarlaqlaşdırılmaqla hesablanır. Məsələn, 100 EUR və 3 gün -> 33.34 EUR/gün. Son tarix bu gündürsə N=1 götürülür; vaxtı bitmiş və tamamlanmış məqsədlərin əvvəlki qaydaları saxlanılır. Daily, Gündəlik, Kasdien, Щодня tərcümələri mövcuddur. Custom plan məbləği ayrıca saxlanılır.
+Yeni migration: apps/finance/migrations/0022_alter_savingsgoal_plan_frequency.py. Yeni sütun/cədvəl yoxdur; yalnız seçim siyahısı genişləndirilib. Mövcud monthly/weekly məlumatları dəyişmir. Gündəlik yaratma/redaktə/yenidən hesablama və əvvəlki dövrlərlə bağlı 4 hədəf testi keçdi. Yeni testlə ümumi test sayı 47-dir; bu əlavə üçün tam paket yenidən işlədilmədi. GitHub-a push edilmədi.
+
+SON İSTİFADƏÇİ QƏRARI — YIĞIM PLANININ SADƏLƏŞDİRİLMƏSİ
+İstifadəçinin son göstərişinə əsasən Your plan amount (optional) xanası məqsəd yaratma və redaktə formalarından, şəxsi plan məbləği isə məqsəd kartlarından çıxarıldı. İstifadəçi hədəf məbləğini, son tarixi və Daily/Weekly/Monthly seçimini daxil edir; sistem qalan məbləğ və vaxta görə tövsiyəni avtomatik hesablayır. Bu qərar hesabatın əvvəlindəki custom plan UI və redaktə tələblərini əvəz edir. Əvvəldən saxlanılmış custom_plan_amount sütunu məlumat itkisi olmaması üçün bazada qalıb; UI-da istifadə edilmir və yeni formalar bu dəyəri qəbul etmir. Yeni migration lazım deyil. Məqsəd yaratma/redaktə, məbləğ yoxlaması və əlavə yığım hesablaması üzrə 3 hədəf testi keçdi. GitHub-a push edilmədi.
+
+SON DÜZƏLİŞ — LOKAL PASSWORD RESET
+İstifadəçinin lokal sınaq ehtiyacına əsasən DEBUG=True və localhost/loopback sorğularında reset linki həmin lokal host və portdan yaradılır; məsələn http://127.0.0.1:8000 və http://localhost:8080. Bu davranış əvvəlki bütün mühitlərdə public origin məcburiliyi qeydlərini əvəz edir. Lokal bazanın tokenini səhvən Render-ə göndərməmək üçün localhost sorğusunda lokal ünvan seçilir. DEBUG=False olduqda public HTTPS origin tələbi saxlanılır. İcazəli host yoxlaması aktivdir; DEBUG=True olsa da ixtiyari xarici host avtomatik qəbul edilmir.
+Yeni fayl: apps/core/auth_views.py. Dəyişənlər: apps/core/auth_forms.py, config/urls.py, .env.example, apps/finance/test_predefense.py. Database migration lazım deyil. Lokal linklə email yaratma və parol dəyişmə, fərqli port, xarici hostun rəddi, production URL siyasəti, public resetin birdəfəlik istifadəsi və token müddəti üzrə 5 test keçdi. Test email-ləri yalnız test mailbox backend-ində yaradıldı; real SMTP çatdırılması bu yoxlamanın hissəsi deyil. GitHub-a push edilmədi.
