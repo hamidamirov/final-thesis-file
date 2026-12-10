@@ -3,6 +3,15 @@
 
 {% block title %}{{ title }} | {{ site_title }}{% endblock %}
 
+{% block dark-mode-vars %}
+  <link rel="stylesheet" href="{% static 'admin/css/dark_mode.css' %}">
+  <script>
+    // Use the site's chosen theme rather than Django's independent OS/localStorage setting.
+    document.documentElement.dataset.theme = "{{ site_theme }}";
+    document.documentElement.style.colorScheme = "{{ site_theme }}";
+  </script>
+{% endblock %}
+
 {% block header %}
   <div class="admin-header-area" data-theme="{{ site_theme }}">
     {{ block.super }}
@@ -54,6 +63,15 @@
     #nav-sidebar a:hover, #nav-sidebar a:focus { background: #edf5fc !important; }
     #nav-sidebar input { background: #fff !important; color: #172b45 !important; }
     #toggle-nav-sidebar { color: #315a7c !important; }
+    html[data-theme="light"] #nav-sidebar,
+    html[data-theme="light"] #nav-sidebar .module table,
+    html[data-theme="light"] #nav-sidebar .module tbody tr,
+    html[data-theme="light"] #nav-sidebar .module th,
+    html[data-theme="light"] #nav-sidebar .module td,
+    html[data-theme="light"] #toggle-nav-sidebar { background-color: #fff !important; }
+    html[data-theme="light"] #toggle-nav-sidebar { border-color: var(--admin-line); }
+    html[data-theme="light"] #nav-sidebar .module caption { background: #e8f2fc; }
+
     .main, main.content { background: var(--admin-bg) !important; }
     .main { display: flex; }
     #content-start { flex: 1; min-width: 0; }
