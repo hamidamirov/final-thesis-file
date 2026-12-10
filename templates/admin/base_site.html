@@ -17,6 +17,7 @@
 {% endblock %}
 
 {% block extrastyle %}
+  <link rel="stylesheet" href="{% static 'core/responsive.css' %}">
   {{ block.super }}
   <style>
     :root { --admin-ink: #173b67; --admin-blue: #1675d1; --admin-line: #d7e4f3; --admin-bg: #eef4fb; --delete-button-bg: #64748b; --delete-button-hover-bg: #475569; }

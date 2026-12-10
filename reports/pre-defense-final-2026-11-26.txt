@@ -243,3 +243,8 @@ C:\Users\admin\Desktop\final thesis file\reports\pre-defense-2026-11-26.txt
 C:\Users\admin\Desktop\final thesis file\reports\pre-defense-final-2026-11-26.txt
 C:\Users\admin\Desktop\final thesis file\templates\includes\challenge_entry.html
 C:\Users\admin\Desktop\final thesis file\templates\includes\password_strength.html
+
+SON DƏQİQLƏŞDİRMƏ — BÖLMƏNİ İLK AÇILIŞ VƏZİYYƏTİNƏ QAYTARMA
+İstifadəçi per-card restart yox, Saving Challenges bölməsinin yeni hesabdakı ilkin görünüşünə qaytarılmasını istədi. Restart düymələri və route çıxarıldı. Bölmənin başlığında Reset challenges / Çağırışları sıfırla düyməsi var. Təsdiqli, CSRF-qorunan POST yalnız request.user üçün bütün UserChallenge qoşulmalarını və onlara bağlı tapşırıq/progress tarixçəsini silir. Challenge tərifləri, başqa istifadəçilərin qeydləri və maliyyə məlumatları saxlanılır. Bu geri qaytarılmayan əməliyyat təsdiq səhifəsində açıq izah edilir; kod tətbiqi zamanı istifadəçinin məlumatları avtomatik silinmir.
+Resetdən sonra Active/Completed/History boş başlıqları göstərilmir; mövcud kartlar təsvir, müddət və Start challenge düyməsi ilə ilk açılışdakı kimi görünür. Kartdan başlananda tarix avtomatik bu gün götürülür. Sonradan həmin challenge-a yenidən qoşulmaq mümkündür.
+Yeni route: challenges/reset/; yeni şablon: templates/finance/challenges_confirm_reset.html. Database migration lazım deyil. GET/təsdiqsiz POST-un dəyişiklik etməməsi, yalnız öz hesabının silinməsi, CSRF/login, ilkin görünüşün bərpası və yenidən qoşulma, dörd dil/light-dark və əvvəlki challenge progress davranışı üzrə 7 əlaqəli test keçdi. 52 testlik tam paket bu əlavə üçün yenidən işlədilmədi. Yeni əlavələr GitHub-a push edilməyib; əvvəlki 4d5c4a5 commit-i bunları ehtiva etmir.

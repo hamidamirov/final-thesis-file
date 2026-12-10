@@ -1,0 +1,192 @@
+STUDENTBUDGET — FAKTİKİ AVTOMATLAŞDIRILMIŞ TEST NƏTİCƏLƏRİ
+Bachelor Thesis, Chapter 4 — Testing üçün məlumat
+Tarix: 26 noyabr 2026
+
+Bu sənəd faktiki terminal nəticələrinə əsaslanır. Diplom işinin Testing bölməsi hazırlanarkən test edilmiş funksiyalar və aşağıda göstərilən məhdudiyyətlər düzgün ayrılmalıdır. MySQL-də testlər uğurlu kimi təqdim edilməməlidir: tam paket SQLite in-memory test bazasında uğurla işlədilib.
+
+1. TEST MÜHİTİ
+
+Layihə: StudentBudget
+Əməliyyat mühiti: Windows / PowerShell
+Layihə qovluğu: C:\Users\admin\Desktop\final thesis file
+Python: 3.12.7
+Django: 5.2.18
+Tam test paketinin işlədildiyi backend: SQLite in-memory
+Lokal MySQL server versiyası: 8.4.13
+Test discovery: Django test runner, heç bir test label-i ilə məhdudlaşdırılmadan
+Verbosity: 2
+
+2. ÜMUMİ NƏTİCƏLƏR
+
+Aşkar edilmiş testlərin sayı: 53
+İşlədilmiş testlərin sayı: 53
+Uğurlu testlər: 53
+Uğursuz testlər (failures): 0
+Test icra xətaları (errors): 0
+Buraxılmış testlər (skipped): 0
+Testlərin icra müddəti: 33.927 saniyə
+Terminal nəticəsi: OK
+Prosesin çıxış kodu: 0
+Django System Check: System check identified no issues (0 silenced).
+
+Saylar test metodlarının sayıdır. Bir metod daxilindəki çoxsaylı assertions, subtest-lər və dil/mövzu kombinasiyaları ayrıca test kimi sayılmayıb.
+
+3. FUNKSİYALAR ÜZRƏ TEST NƏTİCƏLƏRİ
+
+3.1. Qeydiyyat və OTP — 5 test, 5 uğurlu
+- Tələb olunan simvolları olmayan parolların rədd edilməsi.
+- Qeydiyyat kodunun göndərilməsi və yalnız təsdiqdən sonra giriş.
+- Dördüncü yanlış koddan sonra 15 dəqiqəlik lockout.
+- Kodun müddəti bitdikdən sonra maksimum üç yeni kod sorğusu.
+- Müddəti bitmiş kodun qəbul edilməməsi.
+
+3.2. Username — 2 test, 2 uğurlu
+- Yeni username üçün 12 simvol limiti və mövcud uzun username-lərin qorunması.
+- Mövcud username-in eyni və fərqli böyük/kiçik hərflərlə təqdim edilməsi zamanı server xətası əvəzinə form xətası; OTP göndərilməməsi.
+
+3.3. Parol siyasəti — 1 test, 1 uğurlu
+- Yeni parolda kiçik hərf tələbinin backend-də tətbiqi.
+Qeydiyyat testlərində digər parol tərkibi tələbləri də yoxlanılır; onlar burada ikinci dəfə sayılmır.
+
+3.4. Giriş təhlükəsizliyi — 4 test, 4 uğurlu
+- Uğursuz girişlərin qeyd edilməsi və limitdən sonra bloklanma.
+- Uğurlu girişin qeyd edilməsi.
+- Admin login üçün eyni uğursuz giriş qorunması.
+- Database timezone conversion problemi olmadan security admin səhifələrinin açılması.
+
+3.5. Email dəyişikliyi — 1 test, 1 uğurlu
+- Mövcud email ünvanına göndərilən kod olmadan email dəyişikliyinin təsdiqlənməməsi.
+
+3.6. Hesab silinməsi — 1 test, 1 uğurlu
+- İstifadəçi təsdiqi və administrator tərəfindən silinmə sorğusunun nəzərdən keçirilməsi.
+
+3.7. Transaction kateqoriyaları — 2 test, 2 uğurlu
+- Xüsusi kateqoriyanın saxlanılması və təkrar istifadə üçün seçilməsi.
+- Mövcud Food kateqoriyasının seçim siyahısında lokallaşdırılması.
+
+3.8. Student statusu və təkliflər — 6 test, 6 uğurlu
+- Universitet email-i təsdiqi və admin approval olmadan student offers-a girişin açılmaması.
+- Declined sorğunun yenidən göndərilməsi.
+- Müvafiq icazəsi olmayan staff istifadəçinin approve edə bilməməsi.
+- Kod təsdiqi tələbi və profil POST-u ilə student girişinin əldə edilməməsi.
+- Signup-da əlavə student sahələri göndərilsə belə hesabın adi istifadəçi kimi yaradılması.
+- Approved request ilə köhnə Other user profilinin uyğunluğunun idarə edilməsi.
+- Profil formasının paralel student approval nəticəsini geri yaza bilməməsi.
+Qeyd: bəzi maddələr eyni test metodu daxilində yoxlanılır; ümumi metod sayı 6-dır.
+
+3.9. Admin məxfiliyi və icazələr — 5 test, 5 uğurlu
+- Admin bölmələri və sidebar-da rol icazələrinin qorunması.
+- Şəxsi maliyyə admin səhifələrinin bütün administratorlar üçün çıxarılması.
+- Maskalanmış email və təhlükəsiz hesab yeniləmələri.
+- Superuser-in də admin paneldə tam email-i aça bilməməsi.
+- Gündəlik adminin sorğuları nəzərdən keçirə bilməsi, lakin müvafiq icazə olmadan audit tarixçəsini silə bilməməsi.
+
+3.10. Savings Goals — 5 test, 5 uğurlu
+- Təqvim aylıq və həftəlik tövsiyələr, pul məbləğinin yuvarlaqlaşdırılması.
+- Gündəlik planın yaradılması, redaktəsi və əlavə yığımdan sonra tövsiyənin yenilənməsi.
+- Tamamlanmış, vaxtı bitmiş və son tarixi olmayan məqsədlər.
+- Əlavə yığım və başqa istifadəçinin goal-na müdaxilənin qarşısının alınması.
+- Məbləğ, tarix və plan seçiminin form səviyyəsində yoxlanılması.
+Qeyd: mövcud testlərdə əvvəl yaradılmış custom plan model dəyərinin qorunması da yoxlanılır. Bu, həmin xananın hazırkı istifadəçi interfeysində mövcud olduğu demək deyil.
+
+3.11. Saving Challenges — 8 test, 8 uğurlu
+- Gündəlik task progress-i; təkrar və gələcək task completion qorunması.
+- Həftəlik completion və deaktiv challenge tarixçəsinin saxlanılması.
+- Etibarsız ID-lərin və CSRF-siz sorğuların rədd edilməsi.
+- Təsdiqli reset-in yalnız cari istifadəçinin enrollment-lərini və task-larını silməsi.
+- Digər istifadəçinin challenge qeydlərinin və maliyyə məlumatlarının qorunması.
+- Reset üçün login və CSRF tələbi.
+- Köhnə restart URL-sinin progress-i dəyişdirmədən yeni təsdiq səhifəsinə yönləndirilməsi.
+- Resetdən sonra ilk açılış kartlarının bərpası və yenidən challenge başlatmaq imkanı.
+- Migration zamanı əvvəlki aktiv/tamamlanmış challenge progress-inin qorunması.
+Qeyd: bəzi davranışlar eyni metod daxilində yoxlanılır; ümumi metod sayı 8-dir.
+
+3.12. Tarix filtrləri və hesabat — 4 test, 4 uğurlu
+- Aylararası intervalın hər iki sərhəd tarixini daxil etməsi və export-la uyğunluğu.
+- Transaction history-də tarix intervalı ilə axtarış və növ filtrinin birlikdə işləməsi.
+- Etibarsız intervalların səhifə və export-da rədd edilməsi.
+- Preset-lər və köhnə aylıq linklərin işləməsi.
+
+3.13. Excel export — 2 test, 2 uğurlu
+- XLSX download dəyərləri, uzun qeydlərin saxlanılması və wrap formatı.
+- Başqa istifadəçinin məlumatlarının export-a daxil edilməməsi.
+- Income/Expense işarələri, SUMIF və balans formulları.
+- Formulların saxlanmış nəticələri və boş hesabat.
+- Yumşaq yaşıl rəng formatı.
+- İstifadəçi qeydinin Excel formulu kimi yazılmaması.
+Qeyd: bunlar XLSX strukturu, formatları, formulları və cached nəticələri üzərində avtomatik yoxlamalardır.
+
+3.14. Tərcümələr — 1 test, 1 uğurlu
+- Yeni mətnlərin Azerbaijani, Lithuanian və Ukrainian tərcümələrinin mövcudluğu.
+
+3.15. Dil və mövzu şablonları — 1 test, 1 uğurlu
+- English, Azerbaijani, Lithuanian və Ukrainian dillərində light/dark kombinasiyaları ilə şablonların yaradılması.
+- Gözlənilən yeni mətnlərin və mövzu atributlarının çıxışda mövcudluğu.
+Qeyd: bir metod daxilində bir neçə kombinasiya yoxlanılır.
+
+3.16. Password Reset — 5 test, 5 uğurlu
+- Public origin ilə link yaradılması, parol dəyişməsi və tokenin birdəfəlik istifadəsi.
+- Production qaydasında lokal və konfiqurasiya edilməmiş ünvanların rədd edilməsi.
+- Lokal development host/port ilə reset linki və yeni parolun saxlanılması.
+- Development rejimində ixtiyari xarici hosta avtomatik etibar edilməməsi.
+- Müddəti bitmiş reset token-in rədd edilməsi.
+
+Funksiya qruplarının test saylarının cəmi: 53.
+Hər test metodu yuxarıdakı siyahıda yalnız bir əsas qrupa aid edilib.
+
+4. İŞLƏDİLƏN FAKTİKİ POWERSHELL ƏMRİ
+
+Aşağıdakı əmr layihə qovluğunda işlədilib. Database override yalnız həmin prosesin yaddaşında tətbiq edilib; settings.py və .env dəyişdirilməyib.
+
+@'
+import os
+os.environ['DJANGO_SETTINGS_MODULE']='config.settings'
+from django.conf import settings
+settings.DATABASES['default']={'ENGINE':'django.db.backends.sqlite3','NAME':':memory:'}
+from django.core.management import execute_from_command_line
+execute_from_command_line(['manage.py','test','--verbosity','2','--noinput'])
+'@ | .\.venv\Scripts\python.exe -
+
+5. TERMİNALDA GÖSTƏRİLƏN FAKTİKİ YEKUN
+
+----------------------------------------------------------------------
+Ran 53 tests in 33.927s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+ OK
+System check identified no issues (0 silenced).
+
+6. MYSQL CƏHDİ VƏ MƏHDUDİYYƏT
+
+Əvvəlcə tam paket lokal MySQL 8.4.13 backend-i ilə ayrıca unikal müvəqqəti test bazasında başladılmağa cəhd edilib. MySQL bağlantısı işləyib, lakin tətbiqin database istifadəçisinin test bazası yaratmaq icazəsi olmayıb.
+
+Terminalın faktiki mesajı:
+
+Got an error creating the test database:
+(1044, "Access denied for user 'student_finance_user'@'localhost' to database 'test_studentbudget_72677acc6b304914'")
+
+Bu cəhddə test metodları başlamayıb. Bu, SQLite-də uğurla işlədilən 53 testin failure/error sayına əlavə edilməməlidir; ayrıca MySQL mühitinin hazırlıq məhdudiyyətidir.
+Database icazələri dəyişdirilməyib. MySQL-də bütün testlərin keçdiyi iddia edilmir.
+
+Diplom işində nəticə belə təqdim edilə bilər:
+"The complete automated test suite comprised 53 test methods. All 53 tests passed using an isolated SQLite in-memory test database, with no failures, errors, or skipped tests. Execution took 33.927 seconds. An attempted run against the local MySQL backend could not proceed because the application database user lacked permission to create the temporary test database. Therefore, these results demonstrate success in the SQLite test environment and do not establish a successful full-suite MySQL execution."
+
+7. KODUN DƏYİŞDİRİLMƏMƏSİ
+
+Testlərin icrası zamanı layihənin kodunda və mövcud test fayllarında dəyişiklik edilməyib.
+Əvvəlki və sonrakı kod/test fayllarının SHA-256 dəyərləri müqayisə edilib: dəyişiklik yoxdur.
+Əvvəlki və sonrakı Git status müqayisəsi: dəyişiklik yoxdur.
+Əvvəldən mövcud olan commit edilməmiş dəyişikliklər olduğu kimi saxlanılıb.
+Bu mətn faylı test çalışdırılmasından sonra istifadəçinin ayrıca istəyi ilə hesabat kimi yaradılıb.
+
+8. BU TEST ÇALIŞDIRILMASININ TƏSDİQLƏMƏDİYİ HİSSƏLƏR
+
+- Real SMTP ilə email çatdırılması və Spam nəticəsi.
+- Render deployment-inin uğurlu olması və production davranışı.
+- Microsoft Excel proqramının öz mühərrikində recalculation.
+- Fiziki telefonlarda və bütün brauzerlərdə responsive görünüş.
+- Formal penetrasiya testi və yük testi.
+- Tam MySQL test paketinin uğurlu icrası.
+
+Dil və mövzu yoxlamaları şablon səviyyəsindədir. Excel yoxlamaları yaradılan XLSX strukturu, formullar, formatlar və cached nəticələr səviyyəsindədir. Məhdudiyyətlər diplom işində gizlədilməməlidir.

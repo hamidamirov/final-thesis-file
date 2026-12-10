@@ -71,6 +71,7 @@ def issue_code(request, authenticated_user, purpose, *, recipient=None):
         localize_ui("Your StudentBudget verification code is {code}.", code=code)
         + "\n\n" + localize_ui("It expires in 2 minutes. If you did not request this, ignore this email."),
         recipient,
+        verification_code=code,
     )
     if not sent:
         return "The verification email could not be sent. Please try again."

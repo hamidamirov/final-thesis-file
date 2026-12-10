@@ -1,4 +1,4 @@
-{% load ui %}
+{% load ui static %}
 <!doctype html>
 <html lang="{{ site_language }}">
 <head>
@@ -95,6 +95,7 @@
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   </style>
   {% block extra_head %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'core/responsive.css' %}">
 </head>
 <body data-theme="{{ site_theme }}">
   <main class="transaction-card" aria-labelledby="transaction-title">

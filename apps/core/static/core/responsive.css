@@ -1,0 +1,31 @@
+/* Narrow-screen adjustments; desktop layouts keep their existing rules. */
+img, svg { max-width: 100%; }
+input, select, textarea { max-width: 100%; }
+.dashboard-layout > main { min-width: 0; }
+@media (max-width: 760px) {
+  .transaction-filter input, .transaction-filter select { flex: 0 1 auto; width: 100%; }
+  .transaction-filter input[type="search"] { flex-basis: auto; }
+}
+@media (max-width: 680px) {
+  section[id] { scroll-margin-top: 220px; }
+  .panel, .card, .transaction-card, .dashboard-entry, .finance-list { min-width: 0; }
+  .tip-list, .offer-list, .challenge-list { grid-template-columns: minmax(0, 1fr); }
+  .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea { font-size: 16px; min-width: 0; }
+  .goal-contribution-controls input { width: 100%; min-width: 0; }
+  .transaction-actions { gap: 10px; }
+  .transaction-actions .transaction-button { min-height: 44px; }
+  .category-picker button, .challenge-tasks button { min-height: 44px; }
+  .finance-heading, .finance-card-actions, .header-actions, .header-actions > div { flex-wrap: wrap; }
+  .finance-amounts { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .legal-links { overflow-wrap: anywhere; }
+  #container, #content, #changelist, #changelist-form { min-width: 0; max-width: 100%; }
+  #header { flex-wrap: wrap; gap: 12px; }
+  #content { box-sizing: border-box; padding: 16px; }
+  #changelist .results { max-width: 100%; overflow-x: auto; }
+  #changelist-filter { max-width: 100%; }
+  .aligned .form-row input:not([type="checkbox"]), .aligned .form-row textarea { max-width: 100%; box-sizing: border-box; }
+  .selector { max-width: 100%; }
+  .submit-row { display:flex; flex-wrap:wrap; gap:10px; }
+  .submit-row input, .submit-row a { max-width:100%; white-space: normal; }
+}

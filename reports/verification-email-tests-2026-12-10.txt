@@ -1,0 +1,103 @@
+Found 18 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, axes, contenttypes, core, finance, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying axes.0001_initial... OK
+  Applying axes.0002_auto_20151217_2044... OK
+  Applying axes.0003_auto_20160322_0929... OK
+  Applying axes.0004_auto_20181024_1538... OK
+  Applying axes.0005_remove_accessattempt_trusted... OK
+  Applying axes.0006_remove_accesslog_trusted... OK
+  Applying axes.0007_alter_accessattempt_unique_together... OK
+  Applying axes.0008_accessfailurelog... OK
+  Applying axes.0009_add_session_hash... OK
+  Applying axes.0010_accessattemptexpiration... OK
+  Applying core.0001_initial... OK
+  Applying core.0002_admin_privacy... OK
+  Applying finance.0001_initial... OK
+  Applying finance.0002_budget... OK
+  Applying finance.0003_savingsgoal... OK
+  Applying finance.0004_financialtip... OK
+  Applying finance.0005_seed_financial_tips... OK
+  Applying finance.0006_savingchallenge_userchallenge... OK
+  Applying finance.0007_seed_saving_challenges... OK
+  Applying finance.0008_studentoffer... OK
+  Applying finance.0009_studentprofile... OK
+  Applying finance.0010_pending_registration... OK
+  Applying finance.0011_registration_lockout... OK
+  Applying finance.0012_registration_resends... OK
+  Applying finance.0013_account_security... OK
+  Applying finance.0014_hide_reviewed_request... OK
+  Applying finance.0015_student_verification... OK
+  Applying finance.0016_admin_privacy... OK
+  Applying finance.0017_platform_administrator_role... OK
+  Applying finance.0018_reconcile_approved_student_profiles... OK
+  Applying finance.0019_savingchallenge_task_frequency_and_more... OK
+  Applying finance.0020_preserve_challenge_progress... OK
+  Applying finance.0021_weekly_seed_challenge... OK
+  Applying finance.0022_alter_savingsgoal_plan_frequency... OK
+  Applying finance.0023_encrypted_financial_fields... OK
+  Applying finance.0024_category_hierarchy_and_agreement... OK
+  Applying finance.0025_exact_decimal_validation... OK
+  Applying finance.0026_final_defense_content... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_can_request_at_most_three_new_codes_after_expiry (apps.core.tests.RegistrationVerificationTests.test_can_request_at_most_three_new_codes_after_expiry) ... ok
+test_expired_code_cannot_be_used (apps.core.tests.RegistrationVerificationTests.test_expired_code_cannot_be_used) ... ok
+test_fourth_incorrect_attempt_blocks_new_codes_for_fifteen_minutes (apps.core.tests.RegistrationVerificationTests.test_fourth_incorrect_attempt_blocks_new_codes_for_fifteen_minutes) ... ok
+test_signup_rejects_passwords_missing_required_characters (apps.core.tests.RegistrationVerificationTests.test_signup_rejects_passwords_missing_required_characters) ... ok
+test_signup_sends_code_and_logs_in_only_after_verification (apps.core.tests.RegistrationVerificationTests.test_signup_sends_code_and_logs_in_only_after_verification) ... ok
+test_admin_login_uses_the_same_failure_protection (apps.core.tests.LoginSecurityTests.test_admin_login_uses_the_same_failure_protection) ... AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Created new record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"} after repeated login failures.
+ok
+test_failed_logins_are_logged_and_locked_after_limit (apps.core.tests.LoginSecurityTests.test_failed_logins_are_logged_and_locked_after_limit) ... AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Created new record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"} after repeated login failures.
+ok
+test_security_admin_pages_work_without_database_timezone_conversion (apps.core.tests.LoginSecurityTests.test_security_admin_pages_work_without_database_timezone_conversion) ... ok
+test_successful_login_is_recorded (apps.core.tests.LoginSecurityTests.test_successful_login_is_recorded) ... ok
+test_email_change_requires_a_code_from_the_existing_address (apps.core.tests.AccountDeletionTests.test_email_change_requires_a_code_from_the_existing_address) ... ok
+test_user_verification_and_admin_review (apps.core.tests.AccountDeletionTests.test_user_verification_and_admin_review) ... ok
+test_approved_request_grants_access_even_when_legacy_profile_type_is_other (apps.finance.tests.StudentStatusTests.test_approved_request_grants_access_even_when_legacy_profile_type_is_other) ... ok
+test_code_required_and_profile_post_cannot_grant_access (apps.finance.tests.StudentStatusTests.test_code_required_and_profile_post_cannot_grant_access) ... ok
+test_declined_request_can_be_resubmitted_and_unprivileged_staff_cannot_approve (apps.finance.tests.StudentStatusTests.test_declined_request_can_be_resubmitted_and_unprivileged_staff_cannot_approve) ... ok
+test_profile_save_cannot_overwrite_concurrent_student_approval (apps.finance.tests.StudentStatusTests.test_profile_save_cannot_overwrite_concurrent_student_approval) ... ok
+test_registration_creates_a_regular_account_and_ignores_student_fields (apps.finance.tests.StudentStatusTests.test_registration_creates_a_regular_account_and_ignores_student_fields) ... ok
+test_verified_email_and_admin_approval_are_required_to_see_offers (apps.finance.tests.StudentStatusTests.test_verified_email_and_admin_approval_are_required_to_see_offers) ... ok
+test_localized_html_and_plain_text_alternatives_preserve_code (apps.core.test_emailing.VerificationEmailTests.test_localized_html_and_plain_text_alternatives_preserve_code) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 46.199s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

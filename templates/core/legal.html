@@ -1,0 +1,32 @@
+{% extends "finance/transaction_action.html" %}
+{% load ui %}
+{% block page_title %}{% if legal_kind == 'privacy' %}{% tr "Privacy Policy" %}{% else %}{% tr "Terms and Conditions" %}{% endif %}{% endblock %}
+{% block heading %}{% if legal_kind == 'privacy' %}{% tr "Privacy Policy" %}{% else %}{% tr "Terms and Conditions" %}{% endif %}{% endblock %}
+{% block extra_head %}<style>.legal-copy { line-height: 1.65; overflow-wrap: anywhere; }.legal-copy h2 { font-size: 18px; margin-top: 24px; }.legal-copy a { color: var(--primary); } body[data-theme="dark"] .legal-copy a { color: #a9d2ff; }</style>{% endblock %}
+{% block content %}
+<div class="legal-copy">
+<p>{% tr "Policy version" %}: {{ legal_version }}</p>
+<p>{% tr "StudentBudget is an academic project maintained by Hamid Amirov. Questions about your data can be sent to the support address below." %} <a href="mailto:studentbudget.support@gmail.com">studentbudget.support@gmail.com</a></p>
+{% if legal_kind == 'privacy' %}
+<h2>{% tr "Information we use" %}</h2>
+<p>{% tr "We use account details, financial records you enter, optional profile information and student verification requests to provide the service. Login security records help prevent abuse." %}</p>
+<h2>{% tr "How financial records are protected" %}</h2>
+<p>{% tr "Transaction and budget amounts, savings amounts, transaction notes and goal names are encrypted in database storage using AES-256-GCM. The server decrypts them for your calculations. Categories, dates and account identifiers remain readable metadata. Passwords are hashed, not reversibly encrypted." %}</p>
+<p>{% tr "Website administrators cannot browse private financial records through the admin panel. Server operators with access to both the database and encryption keys can technically decrypt records. Encryption does not protect a compromised server that also holds the keys." %}</p>
+<h2>{% tr "Sharing and retention" %}</h2>
+<p>{% tr "We do not automatically share financial records for research or advertising. Hosting and database services store the application data; the email service handles verification and recovery messages. Personal records remain while your account exists. Approved deletion removes current account records, while necessary request and security logs and protected backups may remain under the operator's retention procedures." %}</p>
+<h2 id="cookies">{% tr "Necessary cookies" %}</h2>
+<p>{% tr "The site uses session and CSRF cookies for sign-in, security and your chosen preferences. No advertising or analytics cookies are added by this implementation. There is no optional tracking consent to enable. Blocking necessary cookies can prevent sign-in and forms from working." %}</p>
+<h2>{% tr "Your choices" %}</h2>
+<p>{% tr "You can review and update your profile, export your financial report, and request account deletion from My profile. Deletion requires email verification and administrator review. Contact support for questions about access, correction, deletion or backup retention. Contact your data protection authority if you believe your rights have been infringed." %}</p>
+{% else %}
+<h2>{% tr "Using the service" %}</h2>
+<p>{% tr "Use your own account, protect your login details and provide accurate information. Do not access another person's records or misuse the service. Student offers require verified student status and administrator approval." %}</p>
+<h2>{% tr "Planning and calculations" %}</h2>
+<p>{% tr "StudentBudget records information you enter and provides planning estimates. It does not connect to your bank, make payments or provide professional financial advice. Check your entries and exported reports before relying on them." %}</p>
+<h2>{% tr "Account and data" %}</h2>
+<p>{% tr "Your acceptance of these terms and their version is recorded when you register. The Privacy Policy explains data handling and deletion. The service is an academic project and uninterrupted availability is not guaranteed. These terms do not remove your mandatory legal rights." %}</p>
+{% endif %}
+<p><a href="{% url 'privacy_policy' %}">{% tr "Privacy Policy" %}</a> · <a href="{% url 'terms' %}">{% tr "Terms and Conditions" %}</a> · <a href="{% url 'home' %}">{% tr "Home" %}</a></p>
+</div>
+{% endblock %}

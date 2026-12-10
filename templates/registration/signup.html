@@ -1,4 +1,4 @@
-{% load ui %}
+{% load ui static %}
 <!doctype html>
 <html lang="{{ site_language }}">
 <head>
@@ -100,7 +100,13 @@
     body[data-theme="dark"] .story-panel { background: radial-gradient(ellipse at 75% 18%, #263b91 0, transparent 40%), linear-gradient(145deg, #111d49, #123b68 58%, #155750); }
     @media (max-width: 850px) { .auth-layout { grid-template-columns: minmax(0, 1fr) minmax(360px, .9fr); } .form-panel { padding-right: 28px; padding-left: 28px; } .story-panel { padding: 38px 25px; } }
     @media (max-width: 680px) { .auth-layout { grid-template-columns: 1fr; } .form-panel { grid-column: 1; grid-row: 1; min-height: 100vh; padding: 18px 22px; } .form-content { min-height: calc(100vh - 36px); } .auth-topbar { align-items: flex-start; } .auth-register { font-size: 11px; } .auth-topbar .header-language-switch button { min-width: 29px; padding: 6px 5px; } .story-panel { grid-column: 1; grid-row: 2; min-height: 650px; padding: 44px 20px; } .mini-app { grid-template-columns: 82px minmax(0, 1fr); } .mini-nav { padding: 12px 6px; } .mini-content { padding: 10px; } }
+    .signup-form .legal-consent { margin-top: 16px; font-size: 13px; line-height: 1.5; }
+    .signup-form .legal-consent input { width: 18px; min-height: 18px; height: 18px; display: inline-block; vertical-align: middle; }
+    .signup-form .legal-consent label { display: inline; margin-left: 6px; }
+    .legal-consent a { color: #2675bc; }
+    body[data-theme="dark"] .legal-consent a { color: #a9d2ff; }
   </style>
+  <link rel="stylesheet" href="{% static 'core/responsive.css' %}">
 </head>
 <body data-theme="{{ site_theme }}">
   <div class="auth-layout">
@@ -115,7 +121,7 @@
           <p class="form-intro">{% tr "Sign up to keep your personal finance records." %}</p>
           <form method="post" class="signup-form" novalidate>{% csrf_token %}
             {{ form.non_field_errors }}
-            {% for field in form %}
+            {% for field in form %}{% if field.name != "accept_terms" %}
               <div>
               <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
               {% if field.name == "password1" or field.name == "password2" %}
@@ -132,7 +138,13 @@
               {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
               {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
               </div>
-            {% endfor %}
+            {% endif %}{% endfor %}
+            <div class="legal-consent">
+              {{ form.accept_terms }}
+              <label for="{{ form.accept_terms.id_for_label }}">{% tr "I agree to the Terms and Conditions and have read the Privacy Policy." %}</label>
+              <p><a href="{% url 'terms' %}" target="_blank" rel="noopener">{% tr "Terms and Conditions" %}</a> · <a href="{% url 'privacy_policy' %}" target="_blank" rel="noopener">{% tr "Privacy Policy" %}</a></p>
+              {{ form.accept_terms.errors }}
+            </div>
             <button class="signup-submit" type="submit">{% tr "Register" %}</button>
           </form>
         </main>

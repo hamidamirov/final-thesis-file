@@ -13,9 +13,11 @@
     {{ form.non_field_errors }}
     <div class="transaction-fields">
       {% for field in form %}
-        {% if field.name == "category_choice" %}
+        {% if field.name == "type" %}
+          {% include "includes/transaction_type.html" %}
+        {% elif field.name == "category_choice" %}
           {% include "includes/transaction_category.html" %}
-        {% elif field.name != "category" or not form.category_choice %}
+        {% elif field.name != "subcategory" and field.name != "category" or not form.category_choice %}
         <div class="field">
           <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
           {{ field }}

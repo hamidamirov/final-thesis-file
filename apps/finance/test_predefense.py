@@ -35,7 +35,7 @@ class PreDefenseTests(TestCase):
     def test_username_limit_does_not_modify_existing_accounts(self):
         old = get_user_model().objects.create_user("existing-long-username", email="legacy@example.com", password="Secure-existing-42!")
         for name, valid in (("abcdefghijkl", True), ("abcdefghijklm", False)):
-            form = RegistrationForm({"username": name, "email": "new@example.com", "password1": "Safe-new-code-42!", "password2": "Safe-new-code-42!"})
+            form = RegistrationForm({"username": name, "email": "new@example.com", "accept_terms": True, "password1": "Safe-new-code-42!", "password2": "Safe-new-code-42!"})
             self.assertEqual(form.is_valid(), valid, form.errors)
         self.assertEqual(RegistrationForm().fields["username"].widget.attrs["maxlength"], 12)
         old.refresh_from_db()
@@ -56,7 +56,7 @@ class PreDefenseTests(TestCase):
             with self.subTest(username=username):
                 response = self.client.post(reverse("signup"), {
                     "username": username, "email": "new@example.com",
-                    "password1": "Safe-new-code-42!", "password2": "Safe-new-code-42!",
+                    "accept_terms": True, "password1": "Safe-new-code-42!", "password2": "Safe-new-code-42!",
                 })
                 self.assertEqual(response.status_code, 200)
                 self.assertIn("username", response.context["form"].errors)
@@ -78,7 +78,7 @@ class PreDefenseTests(TestCase):
                 response = self.client.get(reverse("dashboard"))
                 self.assertContains(response, f'data-theme="{theme}"')
                 self.assertContains(response, translate_ui("Password strength", language))
-                self.assertContains(response, translate_ui("Active challenges", language))
+                self.assertContains(response, translate_ui("Start challenge", language))
         self.client.logout()
         response = self.client.get(reverse("home"))
         self.assertContains(response, "© 2026 Hamid Amirov · Information Systems and Cyber Security (ISCS) · Vilnius University")
@@ -118,7 +118,8 @@ class PreDefenseTests(TestCase):
             "target_date": today + timedelta(days=3), "plan_frequency": "daily", "custom_plan_amount": "25",
         })
         self.assertEqual(response.status_code, 302)
-        goal = SavingsGoal.objects.get(user=self.user, name="Daily plan")
+        goal = SavingsGoal.objects.get(user=self.user)
+        self.assertEqual(goal.name, "Daily plan")
         self.assertEqual(goal.plan_frequency, "daily")
         self.assertEqual(savings_plan(goal)["recommended_amount"], Decimal("33.34"))
         self.client.post(reverse("dashboard"), {"form_type": "goal_contribution", "goal_id": goal.pk, "amount": "40"})
@@ -211,6 +212,81 @@ class PreDefenseTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.user)
         self.assertEqual(client.post(reverse("dashboard"), {"challenge_action": "start", "challenge_id": "1"}).status_code, 403)
+
+    def test_reset_removes_all_own_enrollments_only_after_confirmation(self):
+        entry = self.start_challenge("weekly", 14, 7)
+        for task in entry.tasks.all():
+            self.complete_task(entry, task)
+        active = self.start_challenge()
+        self.complete_task(active, active.tasks.first())
+        other_user = get_user_model().objects.create_user("reset-other")
+        other_entry = UserChallenge.objects.create(user=other_user, challenge=entry.challenge)
+        other_task = ChallengeTask.objects.create(enrollment=other_entry, position=1, completed_at=timezone.now())
+        goal = SavingsGoal.objects.create(user=self.user, name="Keep goal", target_amount=100, saved_amount=25)
+        definition_ids = set(SavingChallenge.objects.values_list("pk", flat=True))
+        url = reverse("reset_challenges")
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.post(url).status_code, 400)
+        self.assertEqual(UserChallenge.objects.filter(user=self.user).count(), 2)
+        self.assertRedirects(self.client.post(url, {"confirm": "yes", "user_id": other_user.pk}), "/dashboard/#saving-challenges")
+        self.assertFalse(UserChallenge.objects.filter(user=self.user).exists())
+        self.assertFalse(ChallengeTask.objects.filter(enrollment__user=self.user).exists())
+        self.assertTrue(UserChallenge.objects.filter(pk=other_entry.pk).exists())
+        self.assertTrue(ChallengeTask.objects.filter(pk=other_task.pk, completed_at__isnull=False).exists())
+        self.assertEqual(set(SavingChallenge.objects.values_list("pk", flat=True)), definition_ids)
+        goal.refresh_from_db()
+        self.assertEqual(goal.saved_amount, 25)
+
+    def test_reset_requires_login_and_csrf(self):
+        from django.test import Client
+        self.start_challenge()
+        url = reverse("reset_challenges")
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        self.assertEqual(client.post(url, {"confirm": "yes"}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.client.post(url, {"confirm": "yes"}).status_code, 302)
+        self.assertTrue(UserChallenge.objects.filter(user=self.user).exists())
+
+    def test_old_restart_url_redirects_without_resetting_progress(self):
+        entry = self.start_challenge()
+        self.complete_task(entry, entry.tasks.first())
+        old_url = f"/challenges/{entry.pk}/restart/"
+        self.assertRedirects(self.client.get(old_url), reverse("reset_challenges"))
+        self.assertRedirects(self.client.post(old_url, {"confirm": "yes"}), reverse("reset_challenges"))
+        self.assertTrue(UserChallenge.objects.filter(pk=entry.pk).exists())
+        self.assertEqual(entry.tasks.filter(completed_at__isnull=False).count(), 1)
+
+    def test_reset_returns_first_visit_cards_and_can_start_again(self):
+        entry = self.start_challenge()
+        url = reverse("reset_challenges")
+        for language in ("en", "az", "lt", "uk"):
+            for theme in ("light", "dark"):
+                session = self.client.session
+                session.update({"site_language": language, "site_theme": theme})
+                session.save()
+                response = self.client.get(url)
+                self.assertContains(response, translate_ui("Reset saving challenges?", language))
+                self.assertContains(response, f'data-theme="{theme}"')
+        self.assertEqual(self.client.post(url, {"confirm": "yes"}).status_code, 302)
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.context["active_challenges"], [])
+        self.assertEqual(response.context["completed_challenges"], [])
+        self.assertEqual(response.context["challenge_history"], [])
+        self.assertIn(entry.challenge_id, [item.pk for item in response.context["saving_challenges"]])
+        self.assertContains(response, translate_ui("Start challenge", "uk"))
+        self.assertNotContains(response, translate_ui("Active challenges", "uk"))
+        self.assertNotContains(response, translate_ui("Challenge history", "uk"))
+        challenge_html = response.content.decode().split('id="saving-challenges"', 1)[1].split('</section>', 1)[0]
+        self.assertNotIn('type="date" name="start_date"', challenge_html)
+        self.assertEqual(self.client.post(reverse("dashboard"), {
+            "challenge_action": "start", "challenge_id": entry.challenge_id,
+            "start_date": timezone.localdate(),
+        }).status_code, 302)
+        new_entry = UserChallenge.objects.get(user=self.user, challenge=entry.challenge)
+        self.assertNotEqual(new_entry.pk, entry.pk)
+        self.assertFalse(new_entry.tasks.filter(completed_at__isnull=False).exists())
 
     def test_migration_preserves_old_completed_and_active_challenges(self):
         challenge = SavingChallenge.objects.create(title="Old challenge", description="Old", duration_days=3)

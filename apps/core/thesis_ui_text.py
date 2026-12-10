@@ -1,5 +1,9 @@
 """New pre-defense features: Lithuanian, Azerbaijani and Ukrainian UI text."""
 THESIS_UI_TEXT = {
+    "Reset challenges": ("Atstatyti iššūkius", "Çağırışları sıfırla", "Скинути випробування"),
+    "Reset saving challenges?": ("Atstatyti taupymo iššūkius?", "Yığım çağırışları sıfırlansın?", "Скинути випробування із заощаджень?"),
+    "Your saving challenges have been reset.": ("Jūsų taupymo iššūkiai atstatyti.", "Yığım çağırışlarınız sıfırlandı.", "Ваші випробування із заощаджень скинуто."),
+    "This will remove all your challenge enrollments, completed tasks and challenge history. The cards will return to Start challenge, just like your first visit. This cannot be undone. Your other financial records will be kept.": ("Bus pašalinti visi jūsų prisijungimai prie iššūkių, atliktos užduotys ir iššūkių istorija. Kortelėse vėl matysite pradžios mygtuką, kaip pirmą kartą. Šio veiksmo atšaukti negalima. Kiti finansiniai įrašai išliks.", "Bütün challenge qoşulmalarınız, tamamlanmış tapşırıqlarınız və challenge tarixçəniz silinəcək. Kartlarda ilk açılışdakı kimi Start challenge görünəcək. Bu əməliyyat geri qaytarılmır. Digər maliyyə qeydləriniz saxlanılacaq.", "Усі ваші участі у випробуваннях, виконані завдання та історію буде видалено. Картки повернуться до кнопки початку, як під час першого відвідування. Цю дію неможливо скасувати. Інші фінансові записи збережуться."),
     "Use at most 12 characters: letters, digits and @/./+/-/_ only.": ("Iki 12 simbolių: raidės, skaitmenys ir @/./+/-/_.", "Ən çox 12 simvol: hərflər, rəqəmlər və @/./+/-/_.", "До 12 символів: літери, цифри та @/./+/-/_."),
     "Username must contain at most 12 characters.": ("Vartotojo vardą gali sudaryti iki 12 simbolių.", "İstifadəçi adı ən çox 12 simvol ola bilər.", "Ім’я користувача може містити не більше 12 символів."),
     "Weak": ("Silpnas", "Zəif", "Слабкий"),

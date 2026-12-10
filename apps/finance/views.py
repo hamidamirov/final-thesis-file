@@ -4,18 +4,20 @@ from decimal import Decimal
 from secrets import randbelow
 
 from django.contrib import messages
+from django.conf import settings
 from django.contrib.auth import get_user_model, login as auth_login, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.hashers import check_password, make_password
 from apps.core.emailing import send_transactional_mail
 from django.db import IntegrityError, transaction
-from django.db.models import Q, Sum
+from django.db.models import Q
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 
 from apps.core.ui_text import localize_ui, translate_ui
 
@@ -47,6 +49,8 @@ from .models import (
 )
 from .report_export import monthly_workbook
 from .savings_plans import savings_plan
+from .calculations import totals as financial_totals, category_totals
+from .categories import budget_matches
 from .challenges import ChallengeStartForm, challenge_action, prepare_entries
 from .student_verification import can_access_student_offers, latest_student_request
 
@@ -62,6 +66,7 @@ def _send_registration_code(email, code):
         localize_ui("Your StudentBudget verification code is {code}.", code=code)
         + "\n\n" + localize_ui("It expires in 2 minutes. If you did not request this, ignore this email."),
         email,
+        verification_code=code,
     )
 
 
@@ -113,6 +118,8 @@ def signup(request):
                 email=user.email,
                 defaults={
                     "username": user.username,
+                    "terms_accepted_at": now,
+                    "terms_version": settings.LEGAL_VERSION,
                     "password_hash": user.password,
                     "code_hash": make_password(code),
                     "expires_at": now + REGISTRATION_CODE_LIFETIME,
@@ -188,7 +195,7 @@ def signup_verify(request):
                         email=pending.email,
                         password=pending.password_hash,
                     )
-                    StudentProfile.objects.create(user=user)
+                    StudentProfile.objects.create(user=user, terms_accepted_at=pending.terms_accepted_at, terms_version=pending.terms_version)
                     pending.delete()
         except IntegrityError:
             user = None
@@ -230,6 +237,7 @@ def past_or_current_month(value, current_month):
     return selected_month if selected_month <= current_month else None
 
 
+@sensitive_post_parameters("amount", "target_amount", "note", "category", "name")
 @login_required
 def dashboard(request):
     language = request.session.get("site_language", "en")
@@ -352,38 +360,21 @@ def dashboard(request):
     selected_type = request.GET.get("type", "")
     transaction_range = DateRangeForm(request.GET, prefix="transaction", month_key="transaction_month")
     month_start = first_day_of_current_month()
-    if search_query:
-        matching_presets = {
-            name.casefold() for name in TransactionForm.DEFAULT_CATEGORIES
-            if search_query.casefold() in translate_ui(name, language).casefold()
-        }
-        transaction_list = transaction_list.filter(
-            Q(category__icontains=search_query) | Q(note__icontains=search_query)
-            | Q(category__in=[
-                category for _, category in categories
-                if TransactionForm.CATEGORY_ALIASES.get(category.casefold(), category).casefold() in matching_presets
-            ])
-        )
     if selected_type in Transaction.Type.values:
         transaction_list = transaction_list.filter(type=selected_type)
     transaction_list = transaction_range.filter(transaction_list)
-    totals = user_transactions.aggregate(
-        income=Sum("amount", filter=Q(type=Transaction.Type.INCOME)),
-        expenses=Sum("amount", filter=Q(type=Transaction.Type.EXPENSE)),
-    )
-    income = totals["income"] or Decimal("0.00")
-    expenses = totals["expenses"] or Decimal("0.00")
+    if search_query:
+        needle = search_query.casefold()
+        transaction_list = [entry for entry in transaction_list if needle in entry.category.casefold()
+                            or needle in entry.note.casefold() or needle in entry.subcategory.casefold()
+                            or needle in translate_ui(entry.subcategory, language).casefold()
+                            or needle in translate_ui(TransactionForm.CATEGORY_ALIASES.get(entry.category.casefold(), entry.category), language).casefold()]
+    income, expenses = financial_totals(list(user_transactions))
     budgets = Budget.objects.filter(user=request.user, month=month_start)
     for budget in budgets:
-        budget.spent = (
-            user_transactions.filter(
-                type=Transaction.Type.EXPENSE,
-                category__iexact=budget.category,
-                date__year=month_start.year,
-                date__month=month_start.month,
-            ).aggregate(total=Sum("amount"))["total"]
-            or Decimal("0.00")
-        )
+        budget.spent = sum((entry.amount for entry in user_transactions
+            if entry.type == Transaction.Type.EXPENSE and budget_matches(budget, entry)
+            and entry.date.year == month_start.year and entry.date.month == month_start.month), Decimal("0.00"))
         budget.remaining = budget.amount - budget.spent
         budget.spent_percent = round(budget.spent / budget.amount * 100) if budget.amount > 0 else 0
         budget.progress_percent = min(100, max(0, budget.spent_percent))
@@ -415,28 +406,10 @@ def dashboard(request):
     saving_challenges = SavingChallenge.objects.filter(is_active=True).exclude(pk__in=joined_ids)
 
     report_range = DateRangeForm(request.GET, month_key="month", default_month=True)
-    report_transactions = report_range.filter(user_transactions)
-    report_totals = report_transactions.aggregate(
-        income=Sum("amount", filter=Q(type=Transaction.Type.INCOME)),
-        expenses=Sum("amount", filter=Q(type=Transaction.Type.EXPENSE)),
-    )
-    report_income = report_totals["income"] or Decimal("0.00")
-    report_expenses = report_totals["expenses"] or Decimal("0.00")
-
-    def category_report(transaction_type):
-        rows = list(
-            report_transactions.filter(type=transaction_type)
-            .values("category")
-            .annotate(total=Sum("amount"))
-            .order_by("-total", "category")
-        )
-        largest_total = max((row["total"] for row in rows), default=Decimal("0.00"))
-        for row in rows:
-            row["bar_width"] = round(float(row["total"] / largest_total * 100), 1)
-        return rows
-
-    report_income_categories = category_report(Transaction.Type.INCOME)
-    report_expense_categories = category_report(Transaction.Type.EXPENSE)
+    report_transactions = list(report_range.filter(user_transactions))
+    report_income, report_expenses = financial_totals(report_transactions)
+    report_income_categories = category_totals(report_transactions, Transaction.Type.INCOME)
+    report_expense_categories = category_totals(report_transactions, Transaction.Type.EXPENSE)
 
     return render(
         request,
@@ -486,13 +459,8 @@ def dashboard(request):
 
 def monthly_report_data(request):
     report_range = DateRangeForm(request.GET, month_key="month", default_month=True)
-    transactions = report_range.filter(Transaction.objects.filter(user=request.user)).order_by("date", "created_at")
-    totals = transactions.aggregate(
-        income=Sum("amount", filter=Q(type=Transaction.Type.INCOME)),
-        expenses=Sum("amount", filter=Q(type=Transaction.Type.EXPENSE)),
-    )
-    income = totals["income"] or Decimal("0.00")
-    expenses = totals["expenses"] or Decimal("0.00")
+    transactions = list(report_range.filter(Transaction.objects.filter(user=request.user)).order_by("date", "created_at"))
+    income, expenses = financial_totals(transactions)
     return report_range, transactions, income, expenses
 
 
@@ -505,7 +473,7 @@ def monthly_report_xlsx(request):
     period = f"{start:%Y-%m-%d}-to-{end:%Y-%m-%d}" if start else "all"
     return FileResponse(
         monthly_workbook(
-            start, transactions.iterator(), income, expenses,
+            start, iter(transactions), income, expenses,
             request.session.get("site_language", "en"),
             end_date=end,
         ),
@@ -545,7 +513,7 @@ def monthly_report_csv(request):
             [
                 transaction.date.isoformat(),
                 transaction.get_type_display(),
-                safe_text(transaction.category),
+                safe_text(transaction.category + (" / " + transaction.subcategory if transaction.subcategory else "")),
                 transaction.amount,
                 safe_text(transaction.note),
             ]
@@ -605,6 +573,7 @@ def savings_goal_delete(request, pk):
     return render(request, "finance/savings_goal_confirm_delete.html", {"goal": goal})
 
 
+@sensitive_post_parameters("amount", "note", "category")
 @login_required
 def transaction_edit(request, pk):
     transaction = get_object_or_404(Transaction, pk=pk, user=request.user)

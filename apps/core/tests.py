@@ -108,7 +108,7 @@ class RegistrationVerificationTests(TestCase):
                 response = self.client.post(reverse("signup"), {
                     "username": self.username,
                     "email": self.email,
-                    "password1": password,
+                    "accept_terms": True, "password1": password,
                     "password2": password,
                 })
                 self.assertTrue(response.context["form"].errors["password2"])
@@ -121,7 +121,7 @@ class RegistrationVerificationTests(TestCase):
             {
                 "username": self.username,
                 "email": self.email,
-                "password1": "Secure-signup-pass-542!",
+                "accept_terms": True, "password1": "Secure-signup-pass-542!",
                 "password2": "Secure-signup-pass-542!",
             },
         )

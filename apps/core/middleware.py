@@ -26,3 +26,18 @@ class SessionLanguageMiddleware:
         response.headers["Content-Language"] = language_code
         translation.deactivate()
         return response
+
+
+class FinancialDataProtectionMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        from apps.finance.encryption import FinancialDataError
+        from django.http import HttpResponse
+        from .ui_text import localize_ui
+        if isinstance(exception, FinancialDataError):
+            return HttpResponse(localize_ui("Financial records are temporarily unavailable. Please contact support."), status=503, content_type="text/plain; charset=utf-8")
