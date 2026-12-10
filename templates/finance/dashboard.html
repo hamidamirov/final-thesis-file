@@ -224,8 +224,6 @@
     .profile-secondary { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
     .profile-secondary p { line-height: 1.5; overflow-wrap: anywhere; }
     .profile-password .field-group { margin-bottom: 12px; }
-    .profile-password details summary { cursor: pointer; margin-top: 8px; color: #1675d1; }
-    body[data-theme="dark"] .profile-password details summary { color: #9dcaff; }
     .profile-photo { gap: 12px; padding: 12px; }
     .profile-photo .student-avatar { width: 56px; height: 56px; font-size: 21px; }
     @media (max-width: 1000px) { .profile-layout, .profile-secondary { grid-template-columns: minmax(0, 1fr); } }
@@ -728,8 +726,8 @@
                 <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
                 {% include "includes/password_control.html" %}
                 {{ field.errors }}
-              {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
-                {% if field.help_text %}{% if field.name == "new_password1" %}<details class="password-help"><summary>{% tr "Password requirements" %}</summary><div id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div></details>{% else %}<div class="password-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}{% endif %}
+              {% if field.name == "new_password1" %}<div id="{{ field.auto_id }}_helptext">{% include "includes/password_strength.html" %}</div>{% endif %}
+                {% if field.help_text and field.name != "new_password1" %}<div class="password-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
               </div>
             {% endfor %}
             <p class="submit-row"><button type="submit">{% tr "Update password" %}</button></p>
