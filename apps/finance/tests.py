@@ -246,7 +246,7 @@ class StudentStatusTests(TestCase):
             self.assertNotContains(page, f'name="{name}"')
         response = self.client.post(reverse("signup"), {
             "username": "new-student", "email": "new@example.test",
-            "password1": "A-safe-signup-pass-42!", "password2": "A-safe-signup-pass-42!",
+            "accept_terms": True, "password1": "A-safe-signup-pass-42!", "password2": "A-safe-signup-pass-42!",
             "account_type": "student", "university": "Example University",
             "university_email": "new@university.example",
         })

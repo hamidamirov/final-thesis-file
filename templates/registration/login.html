@@ -1,4 +1,4 @@
-{% load ui %}
+{% load ui static %}
 <!doctype html>
 <html lang="{{ site_language }}">
 <head>
@@ -131,6 +131,7 @@
     @media (max-width: 850px) { .auth-layout { grid-template-columns: minmax(0, 1fr) minmax(360px, .9fr); } .story-panel { padding: 36px 25px; } .form-panel { padding-right: 28px; padding-left: 28px; } }
     @media (max-width: 680px) { .auth-layout { grid-template-columns: 1fr; } .form-panel { grid-column: 1; grid-row: 1; min-height: 100vh; padding: 18px 22px 38px; } .form-content { min-height: calc(100vh - 56px); } .auth-topbar { margin-bottom: 24px; padding-bottom: 16px; } .auth-register { font-size: 11px; } .auth-topbar .header-preferences { gap: 6px; } .auth-topbar .header-language-switch button { min-width: 29px; padding: 6px 5px; } .story-panel { grid-column: 1; grid-row: 2; min-height: auto; padding: 48px 24px; } .story-copy { text-align: center; } .mini-app { grid-template-columns: 82px minmax(0, 1fr); } .mini-nav { padding: 12px 6px; } .mini-content { padding: 10px; } }
   </style>
+  <link rel="stylesheet" href="{% static 'core/responsive.css' %}">
 </head>
 <body data-theme="{{ site_theme }}">
   <div class="auth-layout">
@@ -208,5 +209,6 @@
     })();
   </script>
   {% include "includes/auth_story_carousel_script.html" %}
+{% include "includes/legal_links.html" %}
 </body>
 </html>

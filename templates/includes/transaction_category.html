@@ -1,5 +1,5 @@
 {% load ui %}
-<div data-transaction-category data-type-id="{{ form.type.id_for_label }}" data-custom-value="{{ form.CUSTOM_CATEGORY }}" data-select-type="{% tr 'Choose a transaction type first' %}">
+<div data-transaction-category data-type-id="{{ form.type.id_for_label }}" data-custom-value="{{ form.CUSTOM_CATEGORY }}" data-legacy-values="{{ form.LEGACY_CATEGORIES|join:'|' }}" data-tree-id="{{ form.category_tree_id }}" data-select-type="{% tr 'Choose a transaction type first' %}">
   <label id="{{ form.category_choice.id_for_label }}_label" for="{{ form.category_choice.id_for_label }}">{% tr "Category" %}</label>
   {{ form.category_choice }}
   <details class="category-picker" hidden>
@@ -9,6 +9,11 @@
     <ul></ul>
   </details>
   {{ form.category_choice.errors }}
+  {{ form.category_tree|json_script:form.category_tree_id }}
+  <div data-subcategory>
+    <label for="{{ form.subcategory.id_for_label }}">{% tr "Subcategory" %}</label>
+    {{ form.subcategory }}{{ form.subcategory.errors }}
+  </div>
   <div data-custom-category style="margin-top: 10px">
     <label for="{{ form.category.id_for_label }}">{% tr "Custom category" %}</label>
     {{ form.category }}

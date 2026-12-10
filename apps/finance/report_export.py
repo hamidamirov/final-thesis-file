@@ -85,7 +85,7 @@ def monthly_workbook(month, transactions, income, expenses, language, *, end_dat
                 row, 1, translate_ui("Income" if is_income else "Expense", language),
                 text_style,
             )
-            sheet.write_string(row, 2, entry.category, text_style)
+            sheet.write_string(row, 2, translate_ui(entry.category, language) + (" / " + translate_ui(entry.subcategory, language) if entry.subcategory else ""), text_style)
             sheet.write_number(row, 3, entry.amount if is_income else -entry.amount, amount_style)
             sheet.write_string(row, 4, entry.note, text_style)
 

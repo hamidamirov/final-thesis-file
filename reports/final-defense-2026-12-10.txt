@@ -1,0 +1,199 @@
+STUDENTBUDGET — FINAL DEFENSE DƏYİŞİKLİKLƏRİ
+10 dekabr 2026
+İş qovluğu: C:\Users\admin\Desktop\final thesis 2\final thesis file code
+Status: lokal tətbiq və test hesabatı. İstifadəçi release-i təsdiqləyib; GitHub/Render buraxılışının aktual vəziyyəti chatda ayrıca bildirilir.
+
+1. SADƏ DİLDƏ ŞİFRƏLƏMƏ NƏDİR?
+Əvvəl bazada məbləğ məsələn 500.00 kimi oxunurdu. İndi qorunan sütunda sb1. ilə başlayan qarışıq mətn saxlanır. Server gizli açarla onu yenidən 500.00 kimi oxuyur, sənə göstərir və hesablayır. Bazanın surətini əldə edən, amma açarı olmayan şəxs həmin qorunan məbləği oxuya bilməz.
+Bu, bütün bazanın şifrələnməsi deyil: seçilmiş həssas sütunların şifrələnməsidir. Tarix, kateqoriya, alt kateqoriya, istifadəçi ID-si və hesab metadatası açıq qalır. Serverə VƏ açara sahib operator məlumatı texniki olaraq aça bilir. Website admininin isə başqasının şəxsi maliyyə səhifələrinə girişi yoxdur. “Heç kim məlumatı oxuya bilməz” demək düzgün olmaz.
+Parol başqa cür qorunur: mövcud password hash sistemi saxlanıb. Parol maliyyə məbləği kimi geri açılmır, daxil edilən parolun uyğunluğu yoxlanır. OTP kodları da əvvəlki kimi hash saxlanır.
+
+2. TEXNİKİ QURULUŞ
+Metod: cryptography kitabxanası ilə AES-256-GCM; 32 bayt təsadüfi açar, hər yazılış üçün 12 bayt yeni təsadüfi nonce və bütövlük təsdiqi. Eyni məbləğ təkrar yazıldıqda ciphertext fərqli olur. Sütunun table.column adı authenticated context-dir. Zədələnmiş ciphertext, başqa sütundan köçürülmüş ciphertext və səhv açar rədd edilir. Eyni sütundakı iki sətrin dəyişdirilməsi ayrıca row/user AAD ilə bağlanmır.
+Format: sb1.<key identifier>.<base64 payload>. Identifier açarın özü deyil; açarın SHA-256 nəticəsinin qısa identifikatorudur. Base64 özü şifrələmə deyil; AES nəticəsinin saxlanma formatıdır.
+Qorunan sütunlar:
+- finance_transaction.amount və note;
+- finance_budget.amount;
+- finance_savingsgoal.target_amount, saved_amount, custom_plan_amount və name.
+custom_plan_amount köhnə məlumatları qorumaq üçün modeldə qalır; istifadəçi formasında yenidən göstərilməyib.
+Açar FINANCIAL_ENCRYPTION_KEY environment variable-dan oxunur. Lokal .env Git tərəfindən ignore edilir. Açar source code-da, bazada və hesabatda yoxdur. FINANCIAL_ENCRYPTION_PREVIOUS_KEYS rotation zamanı köhnə açarları oxumağa imkan verir. Açar itərsə məlumatı açmaq mümkün olmayacaq; ayrıca təhlükəsiz ehtiyat saxlanmalıdır.
+
+3. MÖVCUD MƏLUMATLAR VƏ BACKUP
+Migration-dan əvvəl lokal MySQL-in tam dump-ı alındı və ayrıca AES-GCM ilə şifrələnmiş fayla yazıldı. Açıq SQL dump diskə yazılmadı. Backup-ın açılması yaddaşda yoxlanıb.
+Backup: C:\Users\admin\AppData\Local\StudentBudget\backups\20261210-075903\before-financial-encryption.sql.aesgcm
+Eyni qovluqda manifest.json var.
+SHA-256: ee9150b190659f0351ac9ef12a46979f95a062b7ac46c510b708c2779b85f039
+Bu backup ilkin açarla qorunur; sonradan active key dəyişsə, həmin ilkin açarın ehtiyatı backup üçün hələ lazımdır.
+Çevrilən köhnə məbləğlər və qorunan mətnlər migration-dan əvvəlki dəyərlərlə müqayisə edildi; fərq tapılmadı. İstifadəçi, əməliyyat, büdcə, hədəf, challenge iştirakları və tapşırıq sayları saxlanıldı. Real bazada demo hesab/maliyyə məlumatı yaradılmadı. Yalnız testlərin və brauzer yoxlamasının RAM bazasında müvəqqəti fixtures istifadə olundu.
+Yerli MySQL-də verify_financial_encryption əmri 44 qorunan dəyəri yoxladı. Bu rəqəm user/sətir sayı deyil, non-null qorunan sütun dəyərlərinin sayıdır.
+Köhnə backup, MySQL logları və fiziki disk səhifələrinin tarixçəsinin silindiyi iddia edilmir; retention operator tərəfindən idarə edilməlidir.
+
+4. HESABLAMALAR
+Şifrəli sütunlarda SQL SUM və note axtarışı istifadə edilmir. Əvvəlcə sorğu yalnız daxil olmuş istifadəçinin sətirlərini tarix/tip üzrə seçir; Django dəyərləri açır, Python Decimal ilə hesablayır. URL/query string-də başqa user ID-si sahiblik yoxlamasını dəyişmir.
+Gəlir = income məbləğlərinin cəmi; xərc = expense məbləğlərinin müsbət cəmi; balans = gəlir - xərc.
+Büdcədə qalıq = limit - uyğun aylıq xərclər. Parent büdcə həm yeni alt kateqoriyaları, həm də uyğun köhnə flat kateqoriyaları əhatə edir.
+Məhdudiyyət: şifrəli sütunlarda SQL exact/range/icontains lookup-ları qəsdən bloklanır. Gələcək proqramçı həmin sütunlarla SQL filter/aggregate/order_by yazmamalıdır. Böyük həcm üçün tətbiqdə hesablamanın yaddaş/performans yükü ayrıca ölçülməlidir; yük testi aparılmayıb.
+
+5. ADMIN MƏXFİLİYİ
+Əvvəlki məhdudiyyətlər saxlanılıb və testlə təsdiqlənib: Transaction, Budget, SavingsGoal və UserChallenge Django Admin-də qeydiyyatda deyil. Bu, yalnız menyunu gizlətmək deyil: superuser daxil olmaqla birbaşa admin URL-ləri də şəxsi maliyyə idarəetməsi açmır. User management, tələbə təsdiqi, hesab silinməsi sorğuları, təkliflər, ümumi tips və challenge məzmunu idarəsi qalır. Email masking saxlanıb; user detail-də tam email göstərilmir.
+Admin öz ayrıca istifadəçi hesabında yalnız öz maliyyə məlumatını görə bilər; admin olması başqasının məlumatına icazə vermir. Server/database operatoru website admin rolundan fərqli texniki səlahiyyətdir. İkisini diplom işində eyniləşdirmək olmaz.
+Yeni Analytics Dashboard və ya maliyyə API-si yaradılmadı. /api/transactions/ mövcud deyil, 404 verir.
+
+6. ƏMƏLİYYAT İNTERFEYSİ
+Income/Expense dropdown-u JavaScript olan görünüşdə seçilə bilən düymələrə çevrildi. Seçilən düymə vizual fərqlənir. Klaviatura və mobil toxunuşla istifadə mümkündür. JavaScript olmadıqda əsas select qalır. Brauzerin məcburi type yoxlaması görünən radio düymələrinə köçürülüb ki, gizli select-in fokus xətası yaranmasın. Custom category və server validation saxlanılıb.
+Əsas kateqoriya seçildikdə uyğun alt kateqoriyalar açılır. Tip dəyişdikdə köhnə uyğunsuz seçim sıfırlanır. Köhnə Food alias-ləri (məsələn yemey) üçün alt kateqoriyalar da işləyir. Server də type-parent-child uyğunluğunu yoxlayır; yalnız frontend-ə etibar edilmir. Alt kateqoriya istəyə bağlıdır.
+Əməliyyat siyahısı, dashboard və ixracda “Food / Coffee” kimi göstərilir. Mövcud kateqoriyalar bazada kütləvi dəyişdirilməyib; custom adlar saxlanılıb. Standart adlar seçilən dilə çevrilir; istifadəçinin öz mətni avtomatik tərcümə edilmir.
+
+7. KATEQORİYA AĞACI
+Food: Groceries, Restaurants, Fast Food, Coffee.
+Transportation: Public Transport, Fuel, Taxi, Car Maintenance.
+Education: Tuition Fees, Books, Online Courses, Stationery.
+Housing: Rent, Electricity, Water, Internet.
+Entertainment: Cinema, Gaming, Subscriptions, Events.
+Health: Medicine, Doctor, Gym.
+Shopping: Clothes, Electronics, Personal Care.
+Income: Salary, Scholarship, Family Support, Freelance, Part-time Job, Other Income, Gifts.
+Köhnə Coffee, Transport, Utilities, Books, Study grant kimi adların uyğunlaşdırılması compatibility səviyyəsində aparılır. Köhnə qeydlər silinmir.
+
+8. YENİ CHALLENGES VƏ TIPS
+Daily: Track one small purchase each day — 7 gün gündəlik kiçik alışını qeyd etmək və düşünmək.
+Weekly: Weekly transport savings review — 4 həftə nəqliyyat xərclərini nəzərdən keçirmək.
+Köhnə 3 challenge qalır; tasks, progress, history, completed/active və reset davranışları qorunur. Ranking yoxdur.
+4 yeni tip: Plan for irregular student expenses; Compare the full subscription cost; Build a small emergency cushion; Check prices before student discounts.
+Məzmun migration ilə əlavə olunur, mövcud məzmun silinmir. Seed funksiyasını təkrar çağırmaq dublikat yaratmır. Reverse migration bu məzmunu qəsdən silmir ki, adminin sonrakı dəyişiklikləri itməsin. Adminin mövcud CRUD imkanları saxlanılıb.
+
+9. PRIVACY POLICY, TERMS VƏ RAZILIQ
+/privacy/ və /terms/ açıq səhifələri əlavə olundu. Login, landing və dashboard-da əlaqələr var. Qeydiyyatda razılıq checkbox-u məcburidir. Vaxt və sənəd versiyası əvvəlcə PendingRegistration-da, uğurlu OTP-dən sonra StudentProfile-da saxlanılır. Köhnə istifadəçilərə geriyə tarixli razılıq yazılmır.
+Siyasətdə şifrələmənin sərhədi, metadata, website admin/server operator fərqi, email xidməti, məlumat ixracı, hesab silinməsi və backup/logların qala bilməsi izah olunur. Bu mətn hüquqi uyğunluq sertifikatı deyil. İctimai istifadədən əvvəl faktiki operator, provayder və retention qaydaları ilə insan tərəfindən nəzərdən keçirilməlidir.
+Mövcud session və CSRF cookie-ləri zəruri məqsədlərlə istifadə edilir. Analytics/reklam cookie-ləri əlavə edilmədi; istifadə olunmayan tracking üçün saxta consent banner yaradılmadı. Gələcək optional tracking üçün consent tələbi yenidən qiymətləndirilməlidir.
+
+10. MOBİL GÖRÜNÜŞ
+Dar ekran üçün input, kart, düymə, form və admin CSS qaydaları əlavə edildi. Transaction cədvəli səhifəni genişləndirmək əvəzinə öz konteynerində üfüqi sürüşür. Search/type filter-in sütun düzülüşündə yanlış hündürlük problemi düzəldildi. Bölmə keçidlərində mobil sabit header üçün məsafə artırıldı. Masaüstü rənglər, menyu və əsas struktur saxlanıldı.
+375 px-də məlumat olan 9 dashboard bölməsi və 3 admin səhifəsi, 4 dil x 2 theme = 96 kombinasiya üzrə document overflow yoxlandı; son yoxlamada daşma yox idi. 320 px-də Ukraynaca dark rejimdə login/signup/privacy/terms/admin/users/tip form və 5 əsas dashboard bölməsi yoxlandı, daşma yox idi. 414/768 ölçüləri əvvəlki əsas/boş görünüş yoxlamasına daxil idi; məlumatlı bütün səhifələrin həmin ölçülərdə ayrıca tam matrisi aparılmayıb. 1440 px desktop screenshot nəzərdən keçirildi.
+Sign In, Create Account, Dashboard, Transactions, Budgets, Goals/Smart Plan, Challenges, Tips, Offers, Profile və Admin brauzer yoxlamasına daxil oldu. Income/Expense, Food və Coffee real DOM hadisələri ilə seçildi. Preview yalnız RAM fixtures istifadə edib, real bazada demo məlumatı qalmayıb.
+Bu, real iPhone/Android və bütün brauzerlər üçün əlçatanlıq auditini əvəz etmir. Real telefon toxunuşları, klaviatura və inbox delivery də əl ilə yoxlanmalıdır.
+
+11. DİLLƏR
+English mənbə mətnləri və Azerbaijani/Lithuanian/Ukrainian qarşılıqları əlavə edildi. Yeni kataloqda email əlavəsi ilə 70 entry var; əvvəlki bəzi kateqoriya sözləri mövcud tərcümələrdəndir. Yeni legal səhifə mətnləri və taxonomy üçün boş tərcümə yoxlaması keçdi. Ukrayna dilində yeni/əlaqəli interfeys və görünüş nəzərdən keçirildi. Bütün əvvəlki mətnlərin ana dili mütəxəssisi səviyyəsində audit edildiyi iddia edilmir. Hüquqi mətnlər və Ukrayna/Litva dil üslubu insan tərəfindən son dəfə yoxlanmalıdır.
+Adminin sonradan sərbəst yazdığı yeni məzmun öz-özünə maşın tərcüməsinə göndərilmir; ayrıca dil qarşılıqları lazım ola bilər.
+
+12. DATABASE MİQRASİYALARI
+0023_encrypted_financial_fields: 7 sütunun encrypted custom field/TEXT saxlanmasına keçidi; köhnə dəyərlərin data migration ilə şifrələnməsi; hədəf sıralanmasının target_date/pk olması. Reverse decryption funksiyası mövcuddur.
+0024_category_hierarchy_and_agreement: Transaction.subcategory; PendingRegistration.terms_accepted_at və terms_version; StudentProfile.terms_accepted_at və terms_version.
+0025_exact_decimal_validation: minimum monetary validator-larında float 0.01 əvəzinə Decimal('0.01'); bir sentin səhvən rədd edilməsinin qarşısı alınır.
+0026_final_defense_content: 2 challenge və 4 tip seed.
+Yeni table yaradılmadı. Mövcud cədvəllərdə sütunlar dəyişdi/əlavə olundu. Lokal MySQL-də dörd migration tətbiq olunub. Production-da tətbiq edilməyib.
+
+13. SAVINGS GOALS VƏ CHALLENGE FORMULLARI
+Bu mərhələdə plan formulları yenidən yazılmadı; encrypted məbləğlə işləməsi testlə yoxlandı.
+Qalıq R = max(0, target - saved).
+Progress = min(100, max(0, round(saved / target * 100))); target > 0 olduqda.
+Daily period = max(1, hədəfə qalan günlər).
+Weekly period = max(1, ceil(qalan günlər / 7)).
+Monthly period calendar ayları və günü uyğunlaşdırılmış anniversary ilə hesablanır; son ayın gün sayı nəzərə alınır, ən az 1 period olur. Bu, sadəcə gün/30 deyil.
+Tövsiyə olunan ödəniş = R / periods, yuxarıya doğru 0.01 EUR-a yuvarlaqlaşdırılır. Target date olmayan köhnə hədəfdə məcburi tövsiyə çıxarılmır; keçmiş tarixli aktiv qalıq Expired sayılır. Ödəniş qalıq və tövsiyəni dəyişir, vaxtın keçməsi periods remaining-i dəyişir.
+Challenge progress = tamamlanan tapşırıqlar / ümumi tapşırıqlar * 100 (yuvarlaq faiz). Daily/weekly interval saxlanılır, gələcək tapşırıqlar vaxtından əvvəl tamamlanmır. Reset yalnız istifadəçinin öz iştirak/tapşırıq məlumatlarına təsir edir.
+
+14. EXCEL VƏ CSV
+Excel/CSV üçün dəyərlər yalnız həmin istifadəçinin seçilmiş tarix aralığından götürülür və serverdə açılır. Excel-də income müsbət, expense mənfi yazılır. Məbləğlər numeric hüceyrələrdir; mövcud soft green və alternating row dizaynı qorunub.
+N əməliyyat üçün son sətir = 6+N; gəlir D2 = SUMIF(D7:Dson,">0",D7:Dson); xərc D3 = SUMIF(D7:Dson,"<0",D7:Dson); balans D4 = SUM(D2:D3). Boş hesabatda gəlir/xərc =0. Cached nəticələr eyni export snapshot-ın Decimal cəmlərindən yazılır.
+Yeni: kateqoriya sütununa lokalizə olunan parent / subcategory daxil edilir. Mövcud wrap və formula injection-dan qorunan string yazılışı saxlanılır. Export istifadəçi üçün oxunaqlı hesabatdır; özü parollu/şifrəli workbook deyil, təhlükəsiz saxlanması istifadəçiyə aiddir.
+
+15. TƏHLÜKƏSİZLİK VƏ HTTPS
+2FA, email verification, password strength/validation, username validation, password reset, Axes lockout, CSRF, tələbə təsdiqi və deletion request qorunur. Həssas maliyyə POST parametrləri Django error reporting üçün işarələnib. Model string representations artıq məbləğ/goal name/note çıxarmır. Zədələnmiş ciphertext generic 503 mesajı verir; private mətn və traceback istifadəçiyə çıxmır.
+Açarın olmaması system check-də finance.E001 yaradır. Səhv açar/tamper səssiz yanlış rəqəmə çevrilmir; oxuma dayandırılır.
+Production DEBUG=False üçün HTTPS redirect və secure session/CSRF cookies saxlanır. TRUST_PROXY_HTTPS yalnız header-i etibarlı şəkildə əvəz edən proxy arxasında aktiv edilməlidir. Lokal HTTP development ayrıca işləyir. Automated test HTTP->HTTPS 301 və secure request 200 davranışını yoxlayıb. Canlı Render TLS sertifikatı və proxy konfiqurasiyası yoxlanmayıb.
+
+16. AVTOMATLAŞDIRILMIŞ TESTLƏR
+Əvvəldən mövcud/iş qovluğunda olan paket: 53 test. Bu mərhələdə 19 yeni test: 7 encryption/migration + 11 final-defense + 1 email testi. Son tam run: Ran 72 tests in 66.616s — OK. Yekun 72 test. Hamısı passed; failure=0, error=0, skipped=0. Ətraflı terminal çıxışı final-defense-test-output-2026-12-10.txt faylındadır. Nəticə SQLite RAM test bazasına aiddir.
+Siniflər üzrə: AccountDeletionTests 2/2; LoginSecurityTests 4/4; RegistrationVerificationTests 5/5; TransactionCategoryTests 2/2; EncryptionTests 6/6; EncryptionMigrationTests 1/1; FinalDefenseTests 11/11; VerificationEmailTests 1/1; PreDefenseTests 24/24; AdministratorPrivacyTests 5/5; MonthlyWorkbookTests 1/1; ReportDateRangeTests 4/4; StudentStatusTests 6/6.
+Əhatə: roundtrip, random nonce, tamper/wrong context, missing/wrong key, raw ciphertext, keyring rotation read, ownership GET/POST, data migration forward/reverse, parent/subcategory/custom validation, legacy budget inclusion, search/CSV hierarchy, legal acceptance+OTP, 4 dil/2 theme, seed idempotency, 0.01, query-ID isolation, generic cipher error və HTTPS. Mövcud auth/reset/lockout/CSRF/challenge/goal/export/admin tests də keçib.
+Standart MySQL test əmri cəhd edildi: .\.venv\Scripts\python.exe -X utf8 manage.py test --verbosity 2
+Nəticə: test_student_finance yaratmağa Access denied (1044). 70 test aşkarlandı, amma testlər başlamadı. MySQL suite passed deyil. Real bazanın adını test bazası kimi vermək olmaz.
+Lokal MySQL: backup/decryption verify, migration/data equality, migrate --check və verify_financial_encryption passed. SQLite: full automated suite passed. Production: test edilməyib.
+Django check: System check identified no issues (0 silenced).
+makemigrations --check --dry-run: No changes detected.
+migrate --check: exit 0.
+JavaScript node --check: category/type faylları keçdi.
+git diff --check: xəta yoxdur (əvvəlki fayl üçün LF/CRLF məlumatlandırması ola bilər).
+
+SQLite üçün istifadə olunan PowerShell əmri:
+    @'
+    import os
+    os.environ['DJANGO_SETTINGS_MODULE']='config.settings'
+    from django.conf import settings
+    settings.DATABASES={'default': {'ENGINE':'django.db.backends.sqlite3','NAME':':memory:'}}
+    import django
+    django.setup()
+    from django.test.runner import DiscoverRunner
+    raise SystemExit(bool(DiscoverRunner(verbosity=2).run_tests([])))
+    '@ | .\.venv\Scripts\python.exe -X utf8 -
+Yuxarıdakı nümunəni terminala köçürəndə dörd başlanğıc boşluğu sil. Komanda bazanı RAM-da yaradır, migration-ları ora tətbiq edir, testləri işlədir və test bazasını məhv edir; real MySQL-ə yazmır.
+
+17. FAYLLAR VƏ SƏBƏBLƏR
+Yeni:
+apps/finance/encryption.py — AES-GCM və versioned keyring.
+apps/finance/encrypted_fields.py — Decimal/Char validation saxlayan encrypted fields.
+apps/finance/calculations.py — owner-scoped Decimal totals/grouping.
+apps/finance/categories.py — taxonomy/legacy aliases/budget matching.
+apps/finance/checks.py — açar check-i.
+apps/finance/management/__init__.py; management/commands/__init__.py — paketlər.
+apps/finance/management/commands/verify_financial_encryption.py — private dəyər çap etməyən integrity check.
+apps/finance/management/commands/rotate_financial_encryption.py — operator üçün atomic re-encryption.
+apps/finance/migrations/0023..0026 — yuxarıdakı migration-lar.
+apps/finance/test_encryption.py; test_final_defense.py — 18 yeni test.
+apps/core/legal.py; templates/core/legal.html — hüquqi səhifələr.
+apps/core/final_defense_ui_text.py — yeni 4-dilli mətnlər.
+apps/core/static/core/transaction_type.js və transaction_type.css; templates/includes/transaction_type.html — type düymələri.
+apps/core/static/core/responsive.css — mobil düzəlişlər.
+templates/includes/legal_links.html — legal link-lər.
+reports/final-defense-2026-12-10.txt; financial-encryption-operations-2026-12-10.txt; final-defense-test-output-2026-12-10.txt — hesabat/əməliyyat izahı/test çıxışı.
+Dəyişən:
+requirements.txt — cryptography dependency.
+.env.example — gizli açar olmayan env nümunələri.
+config/settings.py — encryption env/middleware/proxy/HTTPS/legal version.
+config/urls.py — privacy/terms (əvvəlki reset redirect-i də qalır).
+apps/finance/apps.py — check registration.
+apps/finance/models.py — encrypted fields/subcategory/consent metadata.
+apps/finance/forms.py — category/agreement validation, Decimal min.
+apps/finance/views.py — encryption-compatible owner calculations/search/export və agreement recording.
+apps/finance/report_export.py — localized hierarchy export.
+apps/core/middleware.py — cipher error üçün təhlükəsiz cavab.
+apps/core/ui_text.py — yeni kataloq.
+apps/core/static/core/transaction_category.js — dependent child UI.
+apps/core/tests.py və apps/finance/tests.py — signup fixtures-də razılıq.
+apps/finance/test_predefense.py — encrypted goal-a SQL lookup əvəzinə owner ilə seçib açılan dəyəri assert etmək; əvvəlki reset tests saxlanır.
+templates/includes/transaction_category.html — child select/JSON tree.
+templates/finance/dashboard.html və transaction_form.html — type buttons/category display/responsive/legal links.
+templates/finance/transaction_action.html, templates/admin/base_site.html, templates/admin/login.html, templates/core/home.html, templates/registration/login.html, signup.html, signup_verify.html, password_reset_form.html, password_reset_confirm.html, password_reset_done.html, password_reset_complete.html — shared responsive CSS; signup razılıq; uyğun legal links.
+Əvvəlki dirty iş qorundu: challenges.py, thesis_ui_text.py, reset confirmation template və 26 noyabr reports/reset tests; bunlar təkcə bu gün yazılmış iş kimi təqdim edilmir. Untitled SQL faylları tapşırığa daxil deyil və GitHub-a əlavə edilmədi.
+
+18. REQUIREMENTS VƏ DİAQRAMLAR
+Yeni/güclənən functional requirements: encrypted storage/read; key check/rotation; parent-child selection/validation; type buttons; public legal pages; versioned registration agreement; 2 challenge və 4 tip; localized export hierarchy.
+Non-functional: confidentiality, authenticated integrity, owner isolation, key management, backup/recovery, mobile usability, localization və compatibility gücləndirilib. Performance üçün həcm ölçməsi yoxdur.
+ERD-də subcategory və iki consent sütununu hər uyğun modeldə göstər; financial field-lərin fiziki TEXT və tətbiqdə Decimal olduğunu qeyd et. Yeni table çəkmə.
+Sequence: submit->validate owner/category->encrypt->database; read->owner query->decrypt->Decimal calculation->UI/export. Register->agreement->OTP->profile metadata. Admin/server trust boundary və key storage architecture yenilə.
+Use Case/requirements/test mapping-də legal consent/subcategory/security verification-i göstər. Activity-də type->parent->optional child/custom yolunu əlavə et.
+Yeni screenshotlar: type buttons/subcategory; 4 dil nümunələri; goals/plan; yeni daily/weekly challenge; 4 tip; privacy/terms; signup agreement; mobile transactions/admin; masked emails/admin homepage. Screenshotlarda real email/key/şəxsi məbləğləri paylaşma.
+
+19. MANUAL İŞLƏR VƏ DEPLOY
+Tam MySQL suite üçün ayrıca disposable test database yaratmağa icazəsi olan test hesabı lazımdır; production hesabı deyil. Deployment-dan əvvəl həmin mühitdə full suite tövsiyə edilir.
+SMTP real inbox delivery, real telefon/brauzerlər, production TLS/proxy/cookies və hüquqi/tərcümə insan yoxlaması qalır. Backup ayrı bazaya bərpa məşqi MySQL-də aparılmayıb; backup decryption və migration reverse SQLite-də yoxlanıb. Production load test/penetration test aparılmayıb.
+Yeni dependency: cryptography>=46,<47 (lokal 46.0.7).
+Env: FINANCIAL_ENCRYPTION_KEY required; FINANCIAL_ENCRYPTION_PREVIOUS_KEYS optional; TRUST_PROXY_HTTPS conditional; SECURE_SSL_REDIRECT production=True. LEGAL_VERSION settings-də 2026-12-10.
+Render-ə yalnız sən təsdiq edib push istəyəndən sonra keçilməlidir. İndiki kodun DB engine-i MySQL olaraq qalır; Render bazasının faktiki vəziyyətinə bu sessiyada giriş edilməyib, PostgreSQL-ə keçirilməyib. Əvvəl backup, eyni DB-nin ayrıca surətində migration rehearsal, dependency install, açarın environment-ə təhlükəsiz yerləşdirilməsi və maintenance plan lazımdır. Köhnə kod encrypted sütunları oxuya bilmədiyi üçün migration adi zero-downtime additive migration kimi buraxılmamalıdır: yazmaları dayandır və köhnə worker-ləri bağla, sonra migration/new code açılışı et. Prosedur financial-encryption-operations faylındadır.
+Future olaraq qalanlar: bank statement import, Swedbank, downloadable local version, native mobile app, anonim tədqiqat dataset-i, student ID integration, Top 10 ranking. Bunlar əlavə edilməyib.
+
+Texniki mənbələr:
+https://cryptography.io/en/latest/hazmat/primitives/aead/
+https://docs.djangoproject.com/en/5.2/howto/custom-model-fields/
+https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header
+https://render.com/docs/deploys
+https://render.com/docs/deploy-django
+https://europa.eu/youreurope/citizens/consumers/internet-telecoms/data-protection-online-privacy/index_en.htm
+
+20. SON DÜZƏLİŞ — TƏSDİQ KODU MƏKTUBLARI
+Kod məktubları üçün sadə mavi/ağ HTML kart əlavə edildi: kod giriş mətnindən sonra ayrıca, böyük rəqəmlərlə göstərilir. 2 dəqiqəlik müddət və mövcud OTP yoxlamaları dəyişməyib. Qeydiyyat, giriş, email dəyişmə, tələbə təsdiqi və hesab silinməsi təsdiq kodları eyni şablondan istifadə edir. Plain-text alternativ saxlanılıb. Dörd dilə uyğun giriş mətni var; xarici şəkil/tracking istifadə olunmur.
+Dəyişən fayllar: apps/core/emailing.py; apps/finance/views.py; apps/finance/account_verification.py; apps/core/final_defense_ui_text.py. Yeni: templates/emails/verification_code.html, apps/core/test_emailing.py, reports/previews/verification-email-{en,az,lt,uk}.html və verification-email-tests-2026-12-10.txt. Preview-də 123456 işlək kod deyil, yalnız maketdir.
+Bu düzəlişdən sonra əlaqəli 18 test SQLite RAM bazasında 46.199 saniyədə keçdi: error=0, failure=0, skipped=0. Buraya yeni multipart/plain-text və 4 dil testi, qeydiyyat, giriş, hesab silinməsi və student verification regression testləri daxildir. Bundan sonra release-dən əvvəl bütün 72 test də 66.616 saniyədə yenidən işlədi və hamısı keçdi. Full suite nəticəsi final-defense-test-output-2026-12-10.txt faylındadır.
+HTML məktub 320 px-də dörd dildə brauzerdə yoxlandı, daşma yoxdur. Real Gmail/Outlook inbox çatdırılması avtomatik testlə əvəz edilmir; növbəti real kod məktubunda istifadəçi yoxlaması lazımdır.

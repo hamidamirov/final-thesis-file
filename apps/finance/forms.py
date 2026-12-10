@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django import forms
 from django.utils import timezone
 from django.contrib.auth import get_user_model
@@ -7,6 +8,7 @@ from apps.core.date_fields import PastOrTodayDatesMixin
 from apps.core.ui_text import translate_ui, ui_lazy
 
 from .models import Budget, SavingsGoal, StudentProfile, Transaction
+from .categories import CATEGORY_TREE, EXPENSE_TREE, INCOME_TREE
 
 
 class StudentProfileForm(forms.ModelForm):
@@ -104,7 +106,7 @@ class SavingsGoalForm(forms.ModelForm):
 
 class GoalContributionForm(forms.Form):
     amount = forms.DecimalField(
-        min_value=0.01,
+        min_value=Decimal("0.01"),
         max_digits=12,
         decimal_places=2,
         widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
@@ -117,11 +119,15 @@ class TransactionForm(PastOrTodayDatesMixin, forms.ModelForm):
         "Books", "Shopping", "Health", "Entertainment", "Subscriptions",
     )
     INCOME_CATEGORIES = ("Salary", "Study grant", "Freelance", "Gifts")
-    DEFAULT_CATEGORIES = EXPENSE_CATEGORIES + INCOME_CATEGORIES
+    LEGACY_CATEGORIES = EXPENSE_CATEGORIES + INCOME_CATEGORIES
+    EXPENSE_CATEGORIES = tuple(dict.fromkeys(tuple(EXPENSE_TREE) + EXPENSE_CATEGORIES))
+    INCOME_CATEGORIES = tuple(dict.fromkeys(tuple(INCOME_TREE) + INCOME_CATEGORIES))
+    DEFAULT_CATEGORIES = tuple(dict.fromkeys(EXPENSE_CATEGORIES + INCOME_CATEGORIES))
     CATEGORY_ALIASES = {"yemey": "Food", "yemək": "Food", "qida": "Food"}
     CUSTOM_CATEGORY = "__custom_category__"  # Used only by the category selector.
     category_choice = forms.ChoiceField(required=False, label=ui_lazy("Category"))
-    field_order = ["type", "category_choice", "category", "amount", "date", "note"]
+    subcategory = forms.ChoiceField(required=False, label=ui_lazy("Subcategory"))
+    field_order = ["type", "category_choice", "category", "subcategory", "amount", "date", "note"]
 
     def __init__(self, *args, language="en", categories=(), **kwargs):
         super().__init__(*args, **kwargs)
@@ -151,6 +157,11 @@ class TransactionForm(PastOrTodayDatesMixin, forms.ModelForm):
             choices.append((translate_ui(kind.label, language), typed_choices))
         choices.append((self.CUSTOM_CATEGORY, translate_ui("Add a custom category", language)))
         self.fields["category_choice"].choices = choices
+        self.category_tree = {parent: [(child, translate_ui(child, language)) for child in children] for parent, children in CATEGORY_TREE.items()}
+        for alias, parent in self.CATEGORY_ALIASES.items():
+            self.category_tree[alias] = self.category_tree[parent]
+        self.category_tree_id = self.add_prefix("type") + "_category_tree"
+        self.fields["subcategory"].choices = [("", translate_ui("Choose a subcategory (optional)", language))] + [(child, translate_ui(child, language)) for child in dict.fromkeys(child for children in CATEGORY_TREE.values() for child in children)]
         self.fields["category"].required = False
         self.fields["category"].label = ui_lazy("Custom category")
         available = current in self.category_types.get(self.initial.get("type"), ())
@@ -168,11 +179,17 @@ class TransactionForm(PastOrTodayDatesMixin, forms.ModelForm):
         elif "category" in data and not data["category"]:
             field = "category" if choice == self.CUSTOM_CATEGORY else "category_choice"
             self.add_error(field, ui_lazy("Enter a category name." if choice else "Choose a category."))
+        subcategory = data.get("subcategory")
+        category_value = data.get("category") or ""
+        category_value = self.CATEGORY_ALIASES.get(category_value.casefold(), category_value)
+        parent = next((name for name in CATEGORY_TREE if name.casefold() == category_value.casefold()), None)
+        if subcategory and subcategory not in CATEGORY_TREE.get(parent, ()):
+            self.add_error("subcategory", ui_lazy("Choose a subcategory for this category."))
         return data
 
     class Meta:
         model = Transaction
-        fields = ["type", "category", "amount", "date", "note"]
+        fields = ["type", "category", "subcategory", "amount", "date", "note"]
         widgets = {
             "date": forms.DateInput(attrs={"type": "date"}),
         }
@@ -180,6 +197,7 @@ class TransactionForm(PastOrTodayDatesMixin, forms.ModelForm):
 
 class RegistrationForm(UserCreationForm):
     email = forms.EmailField(required=True)
+    accept_terms = forms.BooleanField(required=True, label=ui_lazy("I agree to the Terms and Conditions and have read the Privacy Policy."))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

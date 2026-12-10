@@ -1,0 +1,12 @@
+{% load ui static %}
+<label id="{{ field.id_for_label }}_type_label" for="{{ field.id_for_label }}">{% tr "Type" %}</label>
+<div data-type-buttons>
+  {{ field }}
+  <div class="transaction-type-buttons" role="radiogroup" aria-labelledby="{{ field.id_for_label }}_type_label" hidden>
+    <label><input type="radio" name="type_button_choice" value="income"><span>{% tr "Income" %}</span></label>
+    <label><input type="radio" name="type_button_choice" value="expense"><span>{% tr "Expense" %}</span></label>
+  </div>
+</div>
+{{ field.errors }}
+<link rel="stylesheet" href="{% static 'core/transaction_type.css' %}">
+<script src="{% static 'core/transaction_type.js' %}" defer></script>

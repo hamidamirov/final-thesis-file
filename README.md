@@ -69,3 +69,7 @@ Open this project folder in VS Code, then select **Terminal → New Terminal**.
 ## GitHub safety
 
 The `.gitignore` file excludes `.env` and virtual environment folders. Review `git status` before committing to make sure that credentials and other private files are not included.
+
+## Financial encryption
+
+Before running checks or migrations, configure `FINANCIAL_ENCRYPTION_KEY` with a secret URL-safe base64 encoded 32-byte random key. Keep it outside Git and separately backed up. Existing encrypted databases require their original key; never replace it casually. `FINANCIAL_ENCRYPTION_PREVIOUS_KEYS` supports controlled rotation. See `reports/financial-encryption-operations-2026-12-10.txt` for backup, recovery and maintenance deployment instructions. Migration 0023 is incompatible with old application workers, so arrange a maintenance window and verified database backup before production migration.

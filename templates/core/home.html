@@ -224,6 +224,7 @@
     @media (max-width: 480px) { .hero { padding: 30px 18px 24px; } .budget-preview { padding: 18px; border-radius: 19px; } .header-tools { justify-content: flex-end; } }
     @media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
   </style>
+  <link rel="stylesheet" href="{% static 'core/responsive.css' %}">
 </head>
 <body data-theme="{{ site_theme }}">
   <div class="header-area">
@@ -351,5 +352,6 @@
       updateBudget();
     })();
   </script>
+{% include "includes/legal_links.html" %}
 </body>
 </html>

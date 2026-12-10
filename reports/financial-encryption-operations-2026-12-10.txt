@@ -1,0 +1,61 @@
+STUDENTBUDGET — ŞİFRƏLƏMƏ VƏ TƏHLÜKƏSİZ BURAXILIŞ QEYDLƏRİ
+10 dekabr 2026. Lokal dəyişikliklər; production-a heç nə tətbiq olunmayıb.
+
+GÜNDƏLİK İSTİFADƏ
+Saytı əvvəlki kimi başladırsan: .\.venv\Scripts\python.exe manage.py runserver
+Mövcud .env-də açar artıq yerli mühit üçün yaradılıb. Açarı yenidən yaratma və dəyişmə: mövcud məlumat onunla şifrələnib. MySQL Workbench-də protected columns içində sb1. görmək normaldır; səhifədə isə öz məbləğlərin oxunacaq.
+.env-ni, backup-ı və SQL fayllarını GitHub-a əlavə etmə. Key-i chat/screenshot/loga çıxarma. .env Git ignore yoxlamasından keçib. Server operatoru açarı bazadan ayrı, giriş məhdudiyyətli password manager/secret store-da ehtiyatlamalıdır.
+
+YENİ MÜHİT ÜÇÜN AÇAR
+FINANCIAL_ENCRYPTION_KEY URL-safe base64 formatında 32 random byte olmalıdır. Yeni, hələ encrypted məlumatı olmayan mühitdə açar cryptography AESGCM.generate_key(bit_length=256) və base64.urlsafe_b64encode ilə yaradıla bilər. Sayın/insanın parolundan açar düzəltmə. Əgər mövcud encrypted bazanın surətini başqa mühitə köçürürsənsə, yeni təsadüfi açarla aça bilməzsən: uyğun köhnə açar təhlükəsiz şəkildə verilməlidir.
+FINANCIAL_ENCRYPTION_PREVIOUS_KEYS optional, vergüllə ayrılmış əvvəlki base64 açarlardır. Əsas yeni açar həmişə FINANCIAL_ENCRYPTION_KEY-də olur. Kod yazılışda active key, oxunuşda active və previous keyring istifadə edir.
+
+YERLİ BACKUP
+Fayl: C:\Users\admin\AppData\Local\StudentBudget\backups\20261210-075903\before-financial-encryption.sql.aesgcm
+Format: ASCII SB-BACKUP-1 və newline; sonra 12 bayt nonce; sonra AES-GCM ciphertext/tag.
+Authenticated data: b'studentbudget.mysql-backup.v1'
+Backup ilkin FINANCIAL_ENCRYPTION_KEY ilə şifrələnib. Manifestdə SHA-256, cədvəl sayları və decryption_verified=true var. Həmin ilkin açar bu backup saxlandıqca əlçatan olmalıdır. Active key rotation-dan sonra backup-ın öz açarı avtomatik dəyişmir.
+Şifrəli backup-ı iki təhlükəsiz yerdə saxla; açarı eyni yerdə açıq fayl kimi saxlama. Əldə edilmiş backup yalnız 10 dekabr migration-dan əvvəlki snapshot-dır; sonrakı dəyişiklikləri ehtiva etmir.
+
+GERİ DÖNÜŞ PLANI
+1. Problem olsa, əvvəl yazmaları və bütün tətbiq worker-lərini dayandır. Köhnə tətbiq versiyası yeni encrypted columns-u oxuya bilməz; yalnız code rollback kifayət etmir.
+2. İndiki vəziyyətin də ayrıca backup-ını al ki, migration-dan sonrakı istifadəçi dəyişiklikləri itməsin. Mövcud database-in üstünə köhnə snapshot-ı birbaşa import etmə.
+3. Faylın SHA-256 nəticəsini manifest ilə müqayisə et, backup üçün uyğun ilkin açarın mövcudluğunu yoxla. Faylı UTF-8 mətn kimi açma: binary encrypted formatdır.
+4. Etibarlı operator ayrıca, təmiz recovery database yaradır. Backup byte-larını oxuyur; b'SB-BACKUP-1\n' prefix-ni yoxlayır; sonrakı 12 baytı nonce, qalanını ciphertext götürür; AESGCM(original_key).decrypt(nonce,ciphertext,b'studentbudget.mysql-backup.v1') ilə SQL dump-ı açır. SQL plaintext-i yalnız məhdud girişli müvəqqəti yerdə/pipe-da istifadə et, repo və loglara yazma.
+5. Açılmış SQL-i yalnız YENİ recovery database-ə import et. Dump-un schema/table statements-ni əvvəl yoxla; original production-a təsadüfi yönləndirmə etmə. Original baza dəyişmədən qalmalıdır.
+6. Uyğun köhnə code/migration state ilə həmin ayrı recovery database-də user/transaction/budget/goal saylarını və hesablamaları müqayisə et. Sonradan yaranan qeydləri itirməmək üçün reconciliation planı qur.
+7. Yalnız operator və istifadəçi təsdiqindən sonra DB bağlantısını recovery-yə keçirmək barədə qərar ver. Recovery backup-ından açıq SQL-in təhlükəsiz silinməsi/retention ayrıca idarə olunur.
+Bu sessiyada backup-ın yaddaşda açılması yoxlanıb; ayrı MySQL bazasına tam import və production failover məşqi aparılmayıb. Bu yoxlamalar passed kimi təqdim edilmir.
+0023 migration-ın reverse decryption funksiyası automated SQLite testində yoxlanıb. Real bazada `migrate finance 0022` əmri kor-koranə işlədilməməlidir: sonrakı subcategory/consent columns-u da geri alar və yeni məlumatı itirə bilər. Əvvəl tam backup və ayrıca surətdə rehearsal lazımdır.
+MySQL DDL tam transactional deyil; migration yarımçıq qalsa, rollback avtomatik olacaq fərziyyəsi yanlışdır. Məhz buna görə verified backup və maintenance tələb olunur.
+
+AÇARIN ROTASİYASI
+Bu sessiyada real bazada rotation aparılmadı; oxuma/yeni açarla encryption davranışı isolated testdə yoxlandı.
+1. Tam encrypted DB backup və istifadə olunan bütün açarların təhlükəsiz ehtiyatını saxla.
+2. Yazmaları/worker-ləri dayandır; ayrıca surətdə planı sına.
+3. Yeni random açarı FINANCIAL_ENCRYPTION_KEY-ə, köhnə açarı FINANCIAL_ENCRYPTION_PREVIOUS_KEYS-ə yerləşdir. Key dəyərlərini terminal logunda çap etmə.
+4. `python manage.py check` və `python manage.py verify_financial_encryption` işlət.
+5. Operator `python manage.py rotate_financial_encryption --confirm` işlədir. Command bütün qorunan sətirləri transaction/row locks ilə active key-ə yenidən yazır. --confirm backup-ın həqiqətən mövcudluğunu texniki olaraq yoxlamır; operatorun təsdiqidir.
+6. `python manage.py verify_financial_encryption` və owner-specific hesablamaları yenidən yoxla.
+7. Köhnə açarı işlək keyring-dən çıxarmazdan əvvəl bütün dəyərlərin active key ilə açıldığını ayrıca surətdə təsdiqlə. Köhnə backup-lar üçün köhnə açarı təhlükəsiz arxivdə saxla.
+8. Bütün tətbiq instansiyalarını eyni konfiqurasiya ilə yenidən başladıb qəbul testini et.
+
+RENDER ÜÇÜN HAZIRLIQ — İNDİ İCRA EDİLMƏYİB
+1. İstifadəçi lokal nəticələri qəbul edir və ayrıca GitHub push/deploy göstərişi verir. İndiki sessiyada bu addımlar yoxdur.
+2. Canlı DB engine/connection config-ni operator yoxlayır; bu kod MySQL saxlayır, avtomatik PostgreSQL migration yoxdur.
+3. Provayder vasitəsilə verified database backup və açarın ayrıca ehtiyatı alınır. Production surətində bütün migration-lar və full MySQL suite/recovery rehearsal keçirilməlidir.
+4. requirements-dən cryptography>=46,<47 quraşdırılır. Render secret environment-ə required active key yazılır. İlk encrypted migration-dan ƏVVƏL hazır olmalıdır; build/check/migrate hamısı key-i oxuya bilməlidir.
+5. DEBUG=False, konkret ALLOWED_HOSTS, düzgün SITE_PUBLIC_URL/RENDER_EXTERNAL_URL, mövcud SMTP və secure cookies yoxlanır. SECURE_SSL_REDIRECT=True saxlanılır. TRUST_PROXY_HTTPS=True yalnız etibarlı proxy X-Forwarded-Proto header-ni əvəz etdikdə seçilir. Əks halda spoofing və ya redirect loop riski var; staging-də yoxla.
+6. Maintenance pəncərəsi seçilir: köhnə versiyanın trafiki/yazmaları dayandırılır. Bu schema/data encryption dəyişikliyini köhnə worker-lər xidmət göstərərkən avtomatik build migration ilə buraxma. Köhnə proseslər yeni formatla uyğun deyil.
+7. Yeni code/dependencies/env ilə `python manage.py check`, `python manage.py migrate --plan`, `python manage.py migrate`, `python manage.py migrate --check`, `python manage.py verify_financial_encryption` ardıcıllığı ayrıca nəzarətdə işlədilir. Static assets üçün mövcud collectstatic workflow-u saxlanılır. Render-də pre-deploy imkanının planından asılı olduğunu nəzərə al; pulsuz plan üçün təhlükəsiz ayrıca migration workflow-u seç.
+8. Yeni worker-lər açılır; HTTPS, redirect/cookies, signup/OTP/login/reset, own-data totals/export, admin URL denials və email masking smoke test olunur. Məbləğləri/açarları loga çap etmə.
+9. Problem olarsa yazmaları bağla, yuxarıdakı ayrı recovery planını istifadə et. Yalnız code rollback etibarlı data rollback deyil.
+Render canlı konfiqurasiyasına bu sessiyada baxılmadı və deploy edilmədi. Son proxy/DB/test hesabı qərarlarını canlı mühitə görə operator verməlidir.
+
+ŞİFRƏLƏMƏNİN SƏRHƏDİ
+Açarı da oğurlayan server hücumçusundan tam müdafiə deyil. Metadata açıqdır. Şəxsin öz CSV/Excel export-u açıq hesabatdır. Tarixi log/backuplar, disk qalıqları ayrıca retention tədbirləri tələb edir. Bu işdə KMS/HSM/per-user key/end-to-end encryption quraşdırılmadı. Açıq şəxsi maliyyə məlumatları üçün yeni logging əlavə edilmədi, cipher xətaları ümumi 503 mesajına çevrilir.
+
+RƏSMİ MƏNBƏLƏR
+https://cryptography.io/en/latest/hazmat/primitives/aead/
+https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header
+https://render.com/docs/deploys

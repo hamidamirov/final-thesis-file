@@ -32,6 +32,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.core.middleware.FinancialDataProtectionMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "apps.core.middleware.SessionLanguageMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -126,3 +127,15 @@ SITE_PUBLIC_URL = env("SITE_PUBLIC_URL", default=env("RENDER_EXTERNAL_URL", defa
 SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = "DENY"
+
+# Financial encryption: independent of Django SECRET_KEY; never commit real keys.
+FINANCIAL_ENCRYPTION_KEY = env("FINANCIAL_ENCRYPTION_KEY", default="")
+FINANCIAL_ENCRYPTION_PREVIOUS_KEYS = env.list("FINANCIAL_ENCRYPTION_PREVIOUS_KEYS", default=[])
+# Only enable proxy trust when the production reverse proxy overwrites this header.
+if env.bool("TRUST_PROXY_HTTPS", default=False):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=not DEBUG)
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+LEGAL_VERSION = "2026-12-10"

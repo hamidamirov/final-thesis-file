@@ -3,10 +3,12 @@ from math import ceil
 
 from django import forms
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.http import Http404
 from django.utils import timezone
+from django.views.decorators.http import require_http_methods
 
 from apps.core.date_fields import PastOrTodayDatesMixin
 from apps.core.ui_text import localize_ui, ui_lazy
@@ -71,3 +73,15 @@ def prepare_entries(user):
             task.available = task.available_date <= today and not entry.completed_at
         entry.task_list = tasks
     return entries
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def reset_challenges(request):
+    if request.method == "POST" and request.POST.get("confirm") == "yes":
+        UserChallenge.objects.filter(user=request.user).delete()
+        messages.success(request, localize_ui("Your saving challenges have been reset."))
+        return redirect("/dashboard/#saving-challenges")
+    return render(request, "finance/challenges_confirm_reset.html",
+                  status=400 if request.method == "POST" else 200)

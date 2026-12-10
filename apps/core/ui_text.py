@@ -3,7 +3,9 @@ from django.utils.translation import get_language
 
 from .additional_ui_text import ADDITIONAL_UI_TEXT
 from .thesis_ui_text import THESIS_UI_TEXT
+from .final_defense_ui_text import FINAL_DEFENSE_UI_TEXT
 ADDITIONAL_UI_TEXT.update(THESIS_UI_TEXT)
+ADDITIONAL_UI_TEXT.update(FINAL_DEFENSE_UI_TEXT)
 
 
 TRANSLATIONS = {

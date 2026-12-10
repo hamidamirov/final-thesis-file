@@ -1,0 +1,14 @@
+{% extends "finance/transaction_action.html" %}
+{% load ui %}
+
+{% block page_title %}{% tr "Reset saving challenges?" %}{% endblock %}
+{% block heading %}{% tr "Reset saving challenges?" %}{% endblock %}
+
+{% block content %}
+  <p class="delete-description">{% tr "This will remove all your challenge enrollments, completed tasks and challenge history. The cards will return to Start challenge, just like your first visit. This cannot be undone. Your other financial records will be kept." %}</p>
+  <form method="post" class="transaction-actions">
+    {% csrf_token %}
+    <a class="transaction-button transaction-cancel" href="{% url 'dashboard' %}#saving-challenges">{% tr "Cancel" %}</a>
+    <button class="transaction-button transaction-delete" type="submit" name="confirm" value="yes">{% tr "Reset challenges" %}</button>
+  </form>
+{% endblock %}

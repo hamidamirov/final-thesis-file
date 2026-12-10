@@ -4,6 +4,7 @@ from django.db import models
 from django.utils import timezone
 
 from apps.core.ui_text import ui_lazy
+from .encrypted_fields import EncryptedDecimalField, EncryptedCharField
 from decimal import Decimal
 
 
@@ -22,6 +23,8 @@ class PendingRegistration(models.Model):
     attempts_left = models.PositiveSmallIntegerField(default=ATTEMPT_LIMIT)
     blocked_until = models.DateTimeField(null=True, blank=True)
     resend_count = models.PositiveSmallIntegerField(default=0)
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
+    terms_version = models.CharField(max_length=32, blank=True)
     account_type = models.CharField(max_length=7, default="other")
     university = models.CharField(max_length=180, blank=True)
     university_email = models.EmailField(blank=True)
@@ -87,10 +90,10 @@ class Budget(models.Model):
     )
     category = models.CharField(max_length=100)
     month = models.DateField(default=first_day_of_current_month)
-    amount = models.DecimalField(
+    amount = EncryptedDecimalField(
         max_digits=12,
         decimal_places=2,
-        validators=[MinValueValidator(0.01)],
+        validators=[MinValueValidator(Decimal("0.01"))],
     )
 
     class Meta:
@@ -105,7 +108,7 @@ class Budget(models.Model):
         verbose_name_plural = "budgets"
 
     def __str__(self):
-        return f"{self.category} budget ({self.month:%Y-%m})"
+        return f"Budget #{self.pk}"
 
 
 class SavingsGoal(models.Model):
@@ -119,13 +122,13 @@ class SavingsGoal(models.Model):
         on_delete=models.CASCADE,
         related_name="finance_savings_goals",
     )
-    name = models.CharField(max_length=120)
-    target_amount = models.DecimalField(
+    name = EncryptedCharField(max_length=120)
+    target_amount = EncryptedDecimalField(
         max_digits=12,
         decimal_places=2,
-        validators=[MinValueValidator(0.01)],
+        validators=[MinValueValidator(Decimal("0.01"))],
     )
-    saved_amount = models.DecimalField(
+    saved_amount = EncryptedDecimalField(
         max_digits=12,
         decimal_places=2,
         default=0,
@@ -133,16 +136,16 @@ class SavingsGoal(models.Model):
     )
     target_date = models.DateField(blank=True, null=True)
     plan_frequency = models.CharField(max_length=7, choices=Frequency.choices, default=Frequency.MONTHLY, verbose_name=ui_lazy("Savings frequency"))
-    custom_plan_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))], verbose_name=ui_lazy("Your plan amount (optional)"))
+    custom_plan_amount = EncryptedDecimalField(max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(Decimal("0.01"))], verbose_name=ui_lazy("Your plan amount (optional)"))
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["target_date", "name"]
+        ordering = ["target_date", "pk"]
         verbose_name = "savings goal"
         verbose_name_plural = "savings goals"
 
     def __str__(self):
-        return self.name
+        return f"Savings goal #{self.pk}"
 
 
 class FinancialTip(models.Model):
@@ -254,13 +257,14 @@ class Transaction(models.Model):
     )
     type = models.CharField(max_length=10, choices=Type.choices)
     category = models.CharField(max_length=100)
-    amount = models.DecimalField(
+    subcategory = models.CharField(max_length=100, blank=True)
+    amount = EncryptedDecimalField(
         max_digits=12,
         decimal_places=2,
-        validators=[MinValueValidator(0.01)],
+        validators=[MinValueValidator(Decimal("0.01"))],
     )
     date = models.DateField(default=timezone.localdate)
-    note = models.CharField(max_length=255, blank=True)
+    note = EncryptedCharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -269,7 +273,7 @@ class Transaction(models.Model):
         verbose_name_plural = "transactions"
 
     def __str__(self):
-        return f"{self.get_type_display()}: {self.category} ({self.amount})"
+        return f"Transaction #{self.pk}"
 
 
 class StudentProfile(models.Model):
@@ -282,6 +286,8 @@ class StudentProfile(models.Model):
         on_delete=models.CASCADE,
         related_name="student_profile",
     )
+    terms_accepted_at = models.DateTimeField(null=True, blank=True)
+    terms_version = models.CharField(max_length=32, blank=True)
     university = models.CharField(max_length=180, blank=True)
     profile_picture = models.ImageField(upload_to="profile_pictures/", blank=True)
     account_type = models.CharField(

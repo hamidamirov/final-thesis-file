@@ -9,6 +9,11 @@ document.querySelectorAll("[data-transaction-category]").forEach((category) => {
   const selection = trigger.querySelector("span");
   const options = picker.querySelector("ul");
   const type = document.getElementById(category.dataset.typeId);
+  const tree = JSON.parse(document.getElementById(category.dataset.treeId).textContent);
+  const sub = category.querySelector('[data-subcategory]');
+  const subSelect = sub.querySelector('select');
+  const subPlaceholder = subSelect.options[0].textContent;
+  const legacyChildren = new Set(category.dataset.legacyValues.split("|").map(value => value.toLowerCase()));
   const groups = new Map(
     Array.from(select.querySelectorAll("optgroup"), (group, index) => [
       type.options[index + 1].value, group,
@@ -22,12 +27,19 @@ document.querySelectorAll("[data-transaction-category]").forEach((category) => {
     const matchingOption = Array.from(group?.children || []).find((option) => option.value === select.value);
     if (!group || (!matchingOption && select.value !== customValue)) select.value = "";
     const isCustom = select.value === customValue;
+    const parent = Object.keys(tree).find(key => key.toLowerCase() === select.value.toLowerCase());
+    const children = tree[parent] || [];
+    const previousSub = subSelect.value;
+    subSelect.replaceChildren(new Option(subPlaceholder, ''), ...children.map(([value, text]) => new Option(text, value)));
+    subSelect.value = children.some(([value]) => value === previousSub) ? previousSub : '';
+    sub.hidden = !children.length;
+    subSelect.disabled = !children.length;
     selection.textContent = group ? (matchingOption || select.selectedOptions[0]).textContent : category.dataset.selectType;
     custom.hidden = !isCustom;
     input.disabled = !isCustom;
     input.required = isCustom;
     for (const item of options.children) {
-      item.hidden = !group || (item.option.parentElement !== group && item.option.value !== customValue);
+      item.hidden = !group || (item.option.parentElement !== group && item.option.value !== customValue) || (legacyChildren.has(item.option.value.toLowerCase()) && !Object.keys(tree).some(key => key.toLowerCase() === item.option.value.toLowerCase()));
       const button = item.firstElementChild;
       button.setAttribute("aria-pressed", String(button.value === select.value));
     }

@@ -301,11 +301,14 @@
     }
     .challenge-tasks { display: flex; flex-wrap: wrap; gap: 8px; max-height: 320px; overflow-y: auto; }
     .challenge-tasks form { margin: 0; }
+    .challenge-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
+    .challenge-section-heading h2 { margin-bottom: 0; }
     .challenge-tasks button { white-space: normal; text-align: start; }
     button:disabled { cursor: default; opacity: .65; }
     .finance-amounts > div { min-width: 0; overflow-wrap: anywhere; }
   </style>
   <link rel="stylesheet" href="{% static 'core/transaction_category.css' %}">
+  <link rel="stylesheet" href="{% static 'core/responsive.css' %}">
 </head>
 <body data-theme="{{ site_theme }}">
   <header>
@@ -361,7 +364,7 @@
             {% for transaction in recent_transactions %}
               <div class="recent-transaction">
                 <span class="recent-transaction-icon {% if transaction.type == 'income' %}income{% else %}expense{% endif %}" aria-hidden="true">{% if transaction.type == 'income' %}↗{% else %}↘{% endif %}</span>
-                <span class="recent-transaction-copy"><strong>{{ transaction.category|translate:site_language }}</strong><small>{{ transaction.date|date:"M j, Y" }}{% if transaction.note %} · {{ transaction.note }}{% endif %}</small></span>
+                <span class="recent-transaction-copy"><strong>{{ transaction.category|translate:site_language }}{% if transaction.subcategory %} / {{ transaction.subcategory|translate:site_language }}{% endif %}</strong><small>{{ transaction.date|date:"M j, Y" }}{% if transaction.note %} · {{ transaction.note }}{% endif %}</small></span>
                 <strong class="{% if transaction.type == 'income' %}income{% else %}expense{% endif %}">{% if transaction.type == 'expense' %}−{% else %}+{% endif %}{{ transaction.amount|floatformat:2 }}</strong>
               </div>
             {% endfor %}
@@ -376,9 +379,11 @@
           <input type="hidden" name="form_type" value="transaction">
           {{ form.non_field_errors }}
           {% for field in form %}
-            {% if field.name == "category_choice" %}
+            {% if field.name == "type" %}
+              <div class="field-group">{% include "includes/transaction_type.html" %}</div>
+            {% elif field.name == "category_choice" %}
               <div class="field-group">{% include "includes/transaction_category.html" %}</div>
-            {% elif field.name != "category" %}
+            {% elif field.name != "category" and field.name != "subcategory" %}
               <div class="field-group">
                 <label for="{{ field.id_for_label }}">{{ field.label|translate:site_language }}</label>
                 {{ field }}
@@ -411,7 +416,7 @@
         <tbody>{% for transaction in transactions %}<tr>
           <td>{{ transaction.date|date:"M j, Y" }}</td>
           <td class="{{ transaction.type }}">{{ transaction.get_type_display|translate:site_language }}</td>
-          <td>{{ transaction.category|translate:site_language }}</td><td>{{ transaction.amount|floatformat:2 }}</td><td>{{ transaction.note|default:"—" }}</td>
+          <td>{{ transaction.category|translate:site_language }}{% if transaction.subcategory %} / {{ transaction.subcategory|translate:site_language }}{% endif %}</td><td>{{ transaction.amount|floatformat:2 }}</td><td>{{ transaction.note|default:"—" }}</td>
           <td><div class="finance-card-actions">
             <a class="finance-edit" href="{% url 'transaction_edit' transaction.pk %}">{% tr "Edit" %}</a>
             <a class="finance-delete" href="{% url 'transaction_delete' transaction.pk %}">{% tr "Delete" %}</a>
@@ -423,13 +428,18 @@
       {% endif %}
     </section>
     <section class="dashboard-view panel" id="saving-challenges" style="margin-top: 20px">
-      <h2>{% tr "Saving challenges" %}</h2>
+      <div class="challenge-section-heading">
+        <h2>{% tr "Saving challenges" %}</h2>
+        {% if challenge_history %}<div class="finance-card-actions"><a class="finance-delete" href="{% url 'reset_challenges' %}">{% tr "Reset challenges" %}</a></div>{% endif %}
+      </div>
+      {% if challenge_history %}
       <h3>{% tr "Active challenges" %}</h3>
       <div class="challenge-list">
         {% for entry in active_challenges %}{% include "includes/challenge_entry.html" %}
         {% empty %}<p class="empty">{% tr "No active challenges yet." %}</p>{% endfor %}
       </div>
       <h3>{% tr "Available challenges" %}</h3>
+      {% endif %}
       <div class="challenge-list">
         {% for challenge in saving_challenges %}
         <article class="challenge-item">
@@ -440,13 +450,13 @@
             {% csrf_token %}
             <input type="hidden" name="challenge_action" value="start">
             <input type="hidden" name="challenge_id" value="{{ challenge.pk|unlocalize }}">
-            <label for="challenge-start-{{ challenge.pk|unlocalize }}">{% tr "Start date" %}</label>
-            <input type="date" name="start_date" id="challenge-start-{{ challenge.pk|unlocalize }}" value="{{ challenge_start_form.start_date.value|date:'Y-m-d' }}" max="{{ challenge_start_form.latest_date|date:'Y-m-d' }}" required>
+            <input type="hidden" name="start_date" value="{{ challenge_start_form.latest_date|date:'Y-m-d' }}">
             <button type="submit">{% tr "Start challenge" %}</button>
           </form>
         </article>
         {% empty %}<p class="empty">{% tr "No saving challenges are available right now." %}</p>{% endfor %}
       </div>
+      {% if challenge_history %}
       <h3>{% tr "Completed challenges" %}</h3>
       <div class="challenge-list">
         {% for entry in completed_challenges %}{% include "includes/challenge_entry.html" %}
@@ -455,6 +465,7 @@
       <details><summary>{% tr "Challenge history" %}</summary>
         {% for entry in challenge_history %}<p>{{ entry.challenge.title|translate:site_language }} · {{ entry.start_date|date:"DATE_FORMAT" }} · {{ entry.completed_tasks }}/{{ entry.total_tasks }} · {{ entry.progress_percent }}%</p>{% endfor %}
       </details>
+      {% endif %}
     </section>
     <section class="dashboard-view panel" id="student-offers" style="margin-top: 20px">
       <h2>{% tr "Student discount offers" %}</h2>
@@ -822,5 +833,6 @@
     })();
   </script>
   <script src="{% static 'core/transaction_category.js' %}"></script>
+{% include "includes/legal_links.html" %}
 </body>
 </html>
