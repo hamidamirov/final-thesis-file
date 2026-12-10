@@ -1319,3 +1319,22 @@ FINAL_DEFENSE_UI_TEXT = {'Subcategory': ('Subkategorija', 'Alt kateqoriya', 'П�
  'Home': ('Pradžia', 'Əsas səhifə', 'Головна')}
 
 FINAL_DEFENSE_UI_TEXT["Your StudentBudget verification code:"] = ("Jūsų StudentBudget patvirtinimo kodas:", "StudentBudget təsdiq kodunuz:", "Ваш код підтвердження StudentBudget:")
+
+
+FINAL_DEFENSE_UI_TEXT.update({
+    "Choose a university": ("Pasirinkite universitetą", "Universitet seçin", "Виберіть університет"),
+    "Search for your university": ("Ieškokite savo universiteto", "Universitetinizi axtarın", "Знайдіть свій університет"),
+    "No universities found. Try another name.": ("Universitetų nerasta. Bandykite kitą pavadinimą.", "Universitet tapılmadı. Başqa adla axtarın.", "Університетів не знайдено. Спробуйте іншу назву."),
+    "Choose a university from the list.": ("Pasirinkite universitetą iš sąrašo.", "Siyahıdan universitet seçin.", "Виберіть університет зі списку."),
+    "Password requirements": ("Slaptažodžio reikalavimai", "Şifrə tələbləri", "Вимоги до пароля"),
+})
+
+FINAL_DEFENSE_UI_TEXT.update({
+    "Reset password": ("Atkurti slaptažodį", "Şifrəni sıfırla", "Скинути пароль"),
+    "Set password": ("Nustatyti slaptažodį", "Şifrə təyin et", "Установити пароль"),
+    "No password set.": ("Slaptažodis nenustatytas.", "Şifrə təyin edilməyib.", "Пароль не встановлено."),
+    "Passwords are stored as hashes. The original password cannot be viewed.": ("Slaptažodžiai saugomi kaip maišos reikšmės. Pradinio slaptažodžio peržiūrėti negalima.", "Şifrələr heş şəklində saxlanılır. İlkin şifrəni görmək mümkün deyil.", "Паролі зберігаються у вигляді хешів. Переглянути початковий пароль неможливо."),
+    "The user inherits permissions from the selected groups.": ("Naudotojas paveldi pasirinktų grupių teises.", "İstifadəçi seçilmiş qrupların səlahiyyətlərini əldə edir.", "Користувач успадковує дозволи вибраних груп."),
+    "Additional permissions assigned to this user.": ("Papildomos šiam naudotojui suteiktos teisės.", "Bu istifadəçiyə verilən əlavə səlahiyyətlər.", "Додаткові дозволи, надані цьому користувачеві."),
+    "No photo selected": ("Nuotrauka nepasirinkta", "Şəkil seçilməyib", "Фото не вибрано"),
+})

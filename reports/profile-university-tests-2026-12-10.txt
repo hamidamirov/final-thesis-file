@@ -1,0 +1,173 @@
+Isolated SQLite in-memory test database; existing database unchanged. Static files served from source during tests.
+Checks: django check; makemigrations --check --dry-run; full Django test suite.
+System check identified no issues (0 silenced).
+No changes detected
+Found 85 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, axes, contenttypes, core, finance, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying axes.0001_initial... OK
+  Applying axes.0002_auto_20151217_2044... OK
+  Applying axes.0003_auto_20160322_0929... OK
+  Applying axes.0004_auto_20181024_1538... OK
+  Applying axes.0005_remove_accessattempt_trusted... OK
+  Applying axes.0006_remove_accesslog_trusted... OK
+  Applying axes.0007_alter_accessattempt_unique_together... OK
+  Applying axes.0008_accessfailurelog... OK
+  Applying axes.0009_add_session_hash... OK
+  Applying axes.0010_accessattemptexpiration... OK
+  Applying core.0001_initial... OK
+  Applying core.0002_admin_privacy... OK
+  Applying finance.0001_initial... OK
+  Applying finance.0002_budget... OK
+  Applying finance.0003_savingsgoal... OK
+  Applying finance.0004_financialtip... OK
+  Applying finance.0005_seed_financial_tips... OK
+  Applying finance.0006_savingchallenge_userchallenge... OK
+  Applying finance.0007_seed_saving_challenges... OK
+  Applying finance.0008_studentoffer... OK
+  Applying finance.0009_studentprofile... OK
+  Applying finance.0010_pending_registration... OK
+  Applying finance.0011_registration_lockout... OK
+  Applying finance.0012_registration_resends... OK
+  Applying finance.0013_account_security... OK
+  Applying finance.0014_hide_reviewed_request... OK
+  Applying finance.0015_student_verification... OK
+  Applying finance.0016_admin_privacy... OK
+  Applying finance.0017_platform_administrator_role... OK
+  Applying finance.0018_reconcile_approved_student_profiles... OK
+  Applying finance.0019_savingchallenge_task_frequency_and_more... OK
+  Applying finance.0020_preserve_challenge_progress... OK
+  Applying finance.0021_weekly_seed_challenge... OK
+  Applying finance.0022_alter_savingsgoal_plan_frequency... OK
+  Applying finance.0023_encrypted_financial_fields... OK
+  Applying finance.0024_category_hierarchy_and_agreement... OK
+  Applying finance.0025_exact_decimal_validation... OK
+  Applying finance.0026_final_defense_content... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_language_and_theme_post_are_persisted_and_policy_pages_exist (apps.core.test_deployment.PreferencesDeploymentTests.test_language_and_theme_post_are_persisted_and_policy_pages_exist) ... ok
+test_preferences_do_not_allow_external_redirect_and_require_csrf (apps.core.test_deployment.PreferencesDeploymentTests.test_preferences_do_not_allow_external_redirect_and_require_csrf) ... ok
+test_email_change_requires_a_code_from_the_existing_address (apps.core.tests.AccountDeletionTests.test_email_change_requires_a_code_from_the_existing_address) ... ok
+test_user_verification_and_admin_review (apps.core.tests.AccountDeletionTests.test_user_verification_and_admin_review) ... ok
+test_admin_login_uses_the_same_failure_protection (apps.core.tests.LoginSecurityTests.test_admin_login_uses_the_same_failure_protection) ... AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Created new record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"} after repeated login failures.
+ok
+test_failed_logins_are_logged_and_locked_after_limit (apps.core.tests.LoginSecurityTests.test_failed_logins_are_logged_and_locked_after_limit) ... AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Created new record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"} after repeated login failures.
+ok
+test_security_admin_pages_work_without_database_timezone_conversion (apps.core.tests.LoginSecurityTests.test_security_admin_pages_work_without_database_timezone_conversion) ... ok
+test_successful_login_is_recorded (apps.core.tests.LoginSecurityTests.test_successful_login_is_recorded) ... ok
+test_can_request_at_most_three_new_codes_after_expiry (apps.core.tests.RegistrationVerificationTests.test_can_request_at_most_three_new_codes_after_expiry) ... ok
+test_expired_code_cannot_be_used (apps.core.tests.RegistrationVerificationTests.test_expired_code_cannot_be_used) ... ok
+test_fourth_incorrect_attempt_blocks_new_codes_for_fifteen_minutes (apps.core.tests.RegistrationVerificationTests.test_fourth_incorrect_attempt_blocks_new_codes_for_fifteen_minutes) ... ok
+test_signup_rejects_passwords_missing_required_characters (apps.core.tests.RegistrationVerificationTests.test_signup_rejects_passwords_missing_required_characters) ... ok
+test_signup_sends_code_and_logs_in_only_after_verification (apps.core.tests.RegistrationVerificationTests.test_signup_sends_code_and_logs_in_only_after_verification) ... ok
+test_existing_food_category_is_localized_in_the_picker (apps.core.tests.TransactionCategoryTests.test_existing_food_category_is_localized_in_the_picker) ... ok
+test_select_and_save_a_custom_category_for_reuse (apps.core.tests.TransactionCategoryTests.test_select_and_save_a_custom_category_for_reuse) ... ok
+test_every_private_finance_action_checks_owner (apps.finance.test_encryption.EncryptionTests.test_every_private_finance_action_checks_owner) ... ok
+test_key_rotation_can_read_old_key (apps.finance.test_encryption.EncryptionTests.test_key_rotation_can_read_old_key) ... ok
+test_note_search_and_financial_totals_still_work (apps.finance.test_encryption.EncryptionTests.test_note_search_and_financial_totals_still_work) ... ok
+test_raw_database_has_no_plain_amount_note_or_goal_name (apps.finance.test_encryption.EncryptionTests.test_raw_database_has_no_plain_amount_note_or_goal_name) ... ok
+test_roundtrip_random_nonce_tampering_and_context_binding (apps.finance.test_encryption.EncryptionTests.test_roundtrip_random_nonce_tampering_and_context_binding) ... ok
+test_wrong_and_missing_keys_fail_closed_without_secret_in_error (apps.finance.test_encryption.EncryptionTests.test_wrong_and_missing_keys_fail_closed_without_secret_in_error) ... ok
+test_category_subcategory_validation_and_custom_categories (apps.finance.test_final_defense.FinalDefenseTests.test_category_subcategory_validation_and_custom_categories) ... ok
+test_every_new_text_and_taxonomy_entry_has_translations (apps.finance.test_final_defense.FinalDefenseTests.test_every_new_text_and_taxonomy_entry_has_translations) ... ok
+test_legacy_food_alias_keeps_subcategories_available (apps.finance.test_final_defense.FinalDefenseTests.test_legacy_food_alias_keeps_subcategories_available) ... ok
+test_one_cent_is_valid_and_financial_endpoints_ignore_other_user_id (apps.finance.test_final_defense.FinalDefenseTests.test_one_cent_is_valid_and_financial_endpoints_ignore_other_user_id) ... ok
+test_parent_budget_includes_legacy_and_new_subcategories (apps.finance.test_final_defense.FinalDefenseTests.test_parent_budget_includes_legacy_and_new_subcategories) ... ok
+test_policy_pages_are_public_localized_and_theme_aware (apps.finance.test_final_defense.FinalDefenseTests.test_policy_pages_are_public_localized_and_theme_aware) ... ok
+test_production_configuration_redirects_http_to_https (apps.finance.test_final_defense.FinalDefenseTests.test_production_configuration_redirects_http_to_https) ... ok
+test_seed_content_is_idempotent_and_preserves_old_content (apps.finance.test_final_defense.FinalDefenseTests.test_seed_content_is_idempotent_and_preserves_old_content) ... ok
+test_signup_requires_agreement_and_records_version_after_otp (apps.finance.test_final_defense.FinalDefenseTests.test_signup_requires_agreement_and_records_version_after_otp) ... ok
+test_subcategory_search_and_export_preserve_hierarchy (apps.finance.test_final_defense.FinalDefenseTests.test_subcategory_search_and_export_preserve_hierarchy) ... ok
+test_unreadable_ciphertext_returns_safe_error_page (apps.finance.test_final_defense.FinalDefenseTests.test_unreadable_ciphertext_returns_safe_error_page) ... ok
+test_all_new_translations_exist (apps.finance.test_predefense.PreDefenseTests.test_all_new_translations_exist) ... ok
+test_calendar_months_weekly_rounding_and_custom_plan (apps.finance.test_predefense.PreDefenseTests.test_calendar_months_weekly_rounding_and_custom_plan) ... ok
+test_contributions_recalculate_and_deny_other_user (apps.finance.test_predefense.PreDefenseTests.test_contributions_recalculate_and_deny_other_user) ... ok
+test_daily_savings_plan_creation_editing_and_recalculation (apps.finance.test_predefense.PreDefenseTests.test_daily_savings_plan_creation_editing_and_recalculation) ... ok
+test_daily_tasks_progress_repeated_posts_and_future_tasks (apps.finance.test_predefense.PreDefenseTests.test_daily_tasks_progress_repeated_posts_and_future_tasks) ... ok
+test_development_mode_does_not_trust_arbitrary_hosts (apps.finance.test_predefense.PreDefenseTests.test_development_mode_does_not_trust_arbitrary_hosts) ... ok
+test_duplicate_signup_username_returns_form_error_without_sending_code (apps.finance.test_predefense.PreDefenseTests.test_duplicate_signup_username_returns_form_error_without_sending_code) ... ok
+test_excel_signed_values_formulas_cached_totals_and_empty_report (apps.finance.test_predefense.PreDefenseTests.test_excel_signed_values_formulas_cached_totals_and_empty_report) ... ok
+test_expired_reset_token_is_rejected (apps.finance.test_predefense.PreDefenseTests.test_expired_reset_token_is_rejected) ... ok
+test_four_languages_and_both_theme_templates (apps.finance.test_predefense.PreDefenseTests.test_four_languages_and_both_theme_templates) ... ok
+test_goal_form_validates_plan_and_deadline (apps.finance.test_predefense.PreDefenseTests.test_goal_form_validates_plan_and_deadline) ... ok
+test_local_reset_uses_development_host_and_password_can_be_changed (apps.finance.test_predefense.PreDefenseTests.test_local_reset_uses_development_host_and_password_can_be_changed) ... ok
+test_lowercase_is_required_for_new_passwords (apps.finance.test_predefense.PreDefenseTests.test_lowercase_is_required_for_new_passwords) ... ok
+test_malformed_challenge_ids_and_csrf_are_rejected (apps.finance.test_predefense.PreDefenseTests.test_malformed_challenge_ids_and_csrf_are_rejected) ... ok
+test_migration_preserves_old_completed_and_active_challenges (apps.finance.test_predefense.PreDefenseTests.test_migration_preserves_old_completed_and_active_challenges) ... ok
+test_old_restart_url_redirects_without_resetting_progress (apps.finance.test_predefense.PreDefenseTests.test_old_restart_url_redirects_without_resetting_progress) ... ok
+test_plan_expired_completed_and_missing_deadline (apps.finance.test_predefense.PreDefenseTests.test_plan_expired_completed_and_missing_deadline) ... ok
+test_reset_link_uses_public_origin_and_can_only_be_used_once (apps.finance.test_predefense.PreDefenseTests.test_reset_link_uses_public_origin_and_can_only_be_used_once) ... ok
+test_reset_never_emails_a_local_or_unconfigured_link (apps.finance.test_predefense.PreDefenseTests.test_reset_never_emails_a_local_or_unconfigured_link) ... ok
+test_reset_removes_all_own_enrollments_only_after_confirmation (apps.finance.test_predefense.PreDefenseTests.test_reset_removes_all_own_enrollments_only_after_confirmation) ... ok
+test_reset_requires_login_and_csrf (apps.finance.test_predefense.PreDefenseTests.test_reset_requires_login_and_csrf) ... ok
+test_reset_returns_first_visit_cards_and_can_start_again (apps.finance.test_predefense.PreDefenseTests.test_reset_returns_first_visit_cards_and_can_start_again) ... ok
+test_username_limit_does_not_modify_existing_accounts (apps.finance.test_predefense.PreDefenseTests.test_username_limit_does_not_modify_existing_accounts) ... ok
+test_weekly_completion_and_inactive_history_survives (apps.finance.test_predefense.PreDefenseTests.test_weekly_completion_and_inactive_history_survives) ... ok
+test_admin_password_reset_remains_available_to_superuser (apps.finance.test_profile_universities.ProfilePrivacyTests.test_admin_password_reset_remains_available_to_superuser) ... ok
+test_owner_can_update_university_without_granting_student_access (apps.finance.test_profile_universities.ProfilePrivacyTests.test_owner_can_update_university_without_granting_student_access) ... ok
+test_profile_renders_both_themes_all_languages (apps.finance.test_profile_universities.ProfilePrivacyTests.test_profile_renders_both_themes_all_languages) ... ok
+test_superuser_personal_fields_and_profile_are_readonly (apps.finance.test_profile_universities.ProfilePrivacyTests.test_superuser_personal_fields_and_profile_are_readonly) ... ok
+test_admin_sections_match_sidebar_and_respect_role_permissions (apps.finance.tests.AdministratorPrivacyTests.test_admin_sections_match_sidebar_and_respect_role_permissions) ... ok
+test_daily_admin_can_review_requests_but_cannot_delete_audit_history (apps.finance.tests.AdministratorPrivacyTests.test_daily_admin_can_review_requests_but_cannot_delete_audit_history) ... ok
+test_financial_admin_pages_are_removed_for_all_administrators (apps.finance.tests.AdministratorPrivacyTests.test_financial_admin_pages_are_removed_for_all_administrators) ... ok
+test_masked_email_and_safe_account_updates (apps.finance.tests.AdministratorPrivacyTests.test_masked_email_and_safe_account_updates) ... ok
+test_superuser_cannot_reveal_emails_in_the_admin_panel (apps.finance.tests.AdministratorPrivacyTests.test_superuser_cannot_reveal_emails_in_the_admin_panel) ... ok
+test_download_preserves_values_and_wraps_long_notes (apps.finance.tests.MonthlyWorkbookTests.test_download_preserves_values_and_wraps_long_notes) ... ok
+test_cross_month_range_includes_both_boundaries_and_matches_exports (apps.finance.tests.ReportDateRangeTests.test_cross_month_range_includes_both_boundaries_and_matches_exports) ... ok
+test_invalid_ranges_are_rejected_in_page_and_exports (apps.finance.tests.ReportDateRangeTests.test_invalid_ranges_are_rejected_in_page_and_exports) ... ok
+test_presets_and_legacy_month_links (apps.finance.tests.ReportDateRangeTests.test_presets_and_legacy_month_links) ... ok
+test_transaction_history_range_works_with_search_and_type (apps.finance.tests.ReportDateRangeTests.test_transaction_history_range_works_with_search_and_type) ... ok
+test_approved_request_grants_access_even_when_legacy_profile_type_is_other (apps.finance.tests.StudentStatusTests.test_approved_request_grants_access_even_when_legacy_profile_type_is_other) ... ok
+test_code_required_and_profile_post_cannot_grant_access (apps.finance.tests.StudentStatusTests.test_code_required_and_profile_post_cannot_grant_access) ... ok
+test_declined_request_can_be_resubmitted_and_unprivileged_staff_cannot_approve (apps.finance.tests.StudentStatusTests.test_declined_request_can_be_resubmitted_and_unprivileged_staff_cannot_approve) ... ok
+test_profile_save_cannot_overwrite_concurrent_student_approval (apps.finance.tests.StudentStatusTests.test_profile_save_cannot_overwrite_concurrent_student_approval) ... ok
+test_registration_creates_a_regular_account_and_ignores_student_fields (apps.finance.tests.StudentStatusTests.test_registration_creates_a_regular_account_and_ignores_student_fields) ... ok
+test_verified_email_and_admin_approval_are_required_to_see_offers (apps.finance.tests.StudentStatusTests.test_verified_email_and_admin_approval_are_required_to_see_offers) ... ok
+test_no_database_url_preserves_local_mysql (apps.core.test_deployment.DeploymentSettingsTests.test_no_database_url_preserves_local_mysql) ... ok
+test_render_postgres_url_host_tls_and_static_backend (apps.core.test_deployment.DeploymentSettingsTests.test_render_postgres_url_host_tls_and_static_backend) ... ok
+test_startup_checks_schema_without_automatically_mutating_it (apps.core.test_deployment.DeploymentSettingsTests.test_startup_checks_schema_without_automatically_mutating_it) ... ok
+test_localized_html_and_plain_text_alternatives_preserve_code (apps.core.test_emailing.VerificationEmailTests.test_localized_html_and_plain_text_alternatives_preserve_code) ... ok
+test_existing_plaintext_is_encrypted_and_reversible (apps.finance.test_encryption.EncryptionMigrationTests.test_existing_plaintext_is_encrypted_and_reversible) ... ok
+test_invalid_names_rejected_on_server (apps.finance.test_profile_universities.UniversityCatalogueTests.test_invalid_names_rejected_on_server) ... ok
+test_legacy_value_preserved_but_not_available_to_other_users (apps.finance.test_profile_universities.UniversityCatalogueTests.test_legacy_value_preserved_but_not_available_to_other_users) ... ok
+test_localized_controls_and_validation_in_all_languages (apps.finance.test_profile_universities.UniversityCatalogueTests.test_localized_controls_and_validation_in_all_languages) ... ok
+test_world_catalogue_and_aliases (apps.finance.test_profile_universities.UniversityCatalogueTests.test_world_catalogue_and_aliases) ... ok
+
+----------------------------------------------------------------------
+Ran 85 tests in 88.745s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

@@ -1,7 +1,8 @@
 from django.contrib import admin
 from django.contrib import messages
 from django.contrib.auth.admin import GroupAdmin, UserAdmin as DjangoUserAdmin
-from django.contrib.auth.forms import AdminPasswordChangeForm
+from django.contrib.auth.forms import AdminPasswordChangeForm, ReadOnlyPasswordHashWidget
+from django.contrib.auth.hashers import is_password_usable
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -118,7 +119,13 @@ class StudentProfileInline(admin.StackedInline):
     extra = 1
     max_num = 1
     fields = ("university", "profile_picture", "account_type", "masked_university_email")
-    readonly_fields = ("account_type", "university_email", "masked_university_email")
+    readonly_fields = ("university", "profile_picture", "account_type", "university_email", "masked_university_email")
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
     @admin.display(description=ui_lazy("University email"))
     def masked_university_email(self, obj):
@@ -169,6 +176,15 @@ class StudentAdminPasswordChangeForm(AdminPasswordChangeForm):
             field.help_text = ui_lazy("Controls whether this user can sign in with a password.")
 
 
+class LocalizedPasswordHashWidget(ReadOnlyPasswordHashWidget):
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        context["button_label"] = localize_ui("Reset password" if value and is_password_usable(value) else "Set password")
+        for entry in context.get("summary", []):
+            entry["label"] = localize_ui(str(entry["label"]))
+        return context
+
+
 class StudentUserAdmin(PastOrTodayDatesAdmin, LocalizedPermissionsAdmin, DjangoUserAdmin):
     change_password_form = StudentAdminPasswordChangeForm
     list_display = ("username", "masked_email", "account_type", "is_active", "date_joined")
@@ -176,6 +192,19 @@ class StudentUserAdmin(PastOrTodayDatesAdmin, LocalizedPermissionsAdmin, DjangoU
     search_fields = ("username", "first_name", "last_name")
     ordering = ("-date_joined",)
     inlines = (StudentProfileInline,)
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        if "password" in form.base_fields:
+            form.base_fields["password"].widget = LocalizedPasswordHashWidget()
+            form.base_fields["password"].help_text = ui_lazy("Passwords are stored as hashes. The original password cannot be viewed.")
+        for name, message in (
+            ("groups", "The user inherits permissions from the selected groups."),
+            ("user_permissions", "Additional permissions assigned to this user."),
+        ):
+            if name in form.base_fields:
+                form.base_fields[name].help_text = ui_lazy(message)
+        return form
 
     def get_list_display(self, request):
         if request.user.is_superuser:
@@ -217,7 +246,7 @@ class StudentUserAdmin(PastOrTodayDatesAdmin, LocalizedPermissionsAdmin, DjangoU
     def get_readonly_fields(self, request, obj=None):
         if request.user.is_superuser:
             readonly = super().get_readonly_fields(request, obj)
-            return (*readonly, "email", "masked_email")
+            return (*readonly, "username", "first_name", "last_name", "email", "masked_email", "last_login", "date_joined") if obj else (*readonly, "email", "masked_email")
         return ("username", "email", "masked_email", "account_type", "last_login", "date_joined")
 
     def get_inline_instances(self, request, obj=None):

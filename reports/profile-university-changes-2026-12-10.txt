@@ -1,0 +1,42 @@
+StudentBudget — Profil və universitet seçimi (10.12.2026)
+
+1. Profil və tələbə təsdiqi formasında universitet artıq sərbəst mətn deyil: axtarışlı siyahıdan seçilir. Hərf yazıldıqda uyğun adlar görünür. Klaviaturanın oxları və Enter düyməsi ilə seçim mümkündür. JavaScript olmadıqda adi seçim siyahısı qalır.
+2. Hipo universitet kataloqunun MIT lisenziyalı nüsxəsi layihədə saxlanılır. 10 193 universitet adı var. Mənbə: https://github.com/Hipo/university-domains-list . Bu, müxtəlif ölkələri əhatə edən icma siyahısıdır; bütün universitetlərin tam və həmişə aktual olmasına zəmanət deyil. Mövcud 180 simvolluq sahəyə sığmayan adlar daxil edilməyib. Universitet adları rəsmi adları ilə saxlanılır, tərcümə edilmir.
+3. Vilnius Tech və VGTU yazılışı Vilnius Gediminas Technical University adına uyğunlaşdırılır. Təsadüfi rəqəmlər və siyahıda olmayan yeni adlar server tərəfindən rədd edilir. Mövcud köhnə ad dəyişdirilmədən saxlanıla bilər; məlumat silinmir.
+4. Universiteti seçmək tələbə statusu vermir. E-poçt təsdiqi və administratorun qərarı əvvəlki kimi tələb olunur.
+5. Admin mövcud istifadəçinin istifadəçi adını, adını, soyadını, e-poçtunu, universitetini, profil şəklini və giriş/qeydiyyat tarixlərini dəyişdirə bilmir. Bu məhdudiyyət server formalarında tətbiq olunur; saxta POST sorğusu ilə də bu sahələr dəyişmir. E-poçtlar əvvəlki kimi maskalanır. Hesabın aktivliyi və səlahiyyətlərin mövcud idarəetməsi saxlanılır.
+6. İstifadəçinin son göstərişinə uyğun olaraq superuserin şifrə sıfırlama düyməsi və funksiyası saxlanılıb. Adi administratorun əvvəlki məhdudiyyətləri saxlanılıb.
+7. Profilin rəngləri saxlanılaraq düzülüş yığcamlaşdırılıb. Tələbə statusu və hesab silinməsi bölmələri geniş ekranda yanaşı, dar ekranda alt-alta yerləşir. Şifrənin ətraflı tələbləri açılıb-bağlanan hissəyə keçirilib; şifrə gücü göstəricisi və server yoxlamaları saxlanılıb.
+8. İngilis, Azərbaycan, Litva və Ukrayna dillərində yeni seçimlər, xəta mətnləri və şifrə tələbləri əlavə edilib. Profilin Azərbaycan dilindəki bir neçə qeyri-rəsmi ifadəsi düzəldilib. Şəkil seçimi brauzerin dilindən asılı olmayan mətnlə göstərilir. Adminin şifrə düyməsi və icazə kömək mətnləri lokallaşdırılıb.
+
+Yoxlamalar:
+- Django System Check: problem yoxdur.
+- makemigrations --check --dry-run: dəyişiklik aşkar edilmədi.
+- Mövcud yerli MySQL bazasında migrate --check: uğurlu, gözləyən migration yoxdur; baza dəyişdirilmədi.
+- Tam test dəsti: 85 test, 85 uğurlu, 0 uğursuz, 0 buraxılmış; 88.745 saniyə. Test bazası SQLite RAM-dadır. Mövcud baza sınaq bazası kimi istifadə olunmayıb.
+- 8 yeni test metodu: dünya kataloqu və ad uyğunlaşdırılması, yanlış adların rəddi, köhnə adların qorunması, dörd dildə seçimlər, adminin dəyişiklik edə bilməməsi, superuserin şifrə sıfırlamasının qalması, istifadəçinin öz universitetini dəyişməsi, profilin dil və tema variantları.
+- 375 px brauzer ölçüsündə 4 dil x 2 tema x 2 səhifə (profil və admin istifadəçi səhifəsi) üzrə 16 variantda üfüqi daşma yoxlanılıb, daşma tapılmayıb. Azərbaycan dilində açıq, Ukrayna dilində tünd görünüş vizual yoxlanılıb; klaviatura və siçanla universitet seçimi yoxlanılıb.
+- Fiziki telefonlarda Safari/Android klaviatura və fayl seçimi ayrıca manual sınaq tələb edir. Native dil mütəxəssisinin bütün sayt üzrə linqvistik auditi aparılmayıb.
+- İndiki dəyişikliklər üçün yeni cədvəl və ya sahə yoxdur; şifrələmə açarları və maliyyə məlumatları dəyişdirilməyib.
+- GitHub push və Render deploy edilməyib.
+
+Dəyişmiş fayllar:
+apps/finance/forms.py
+apps/finance/admin.py
+apps/finance/tests.py (iki form sınağında yeni siyahıya uyğun real universitet adı)
+apps/core/final_defense_ui_text.py
+apps/core/ui_text.py
+templates/finance/dashboard.html
+templates/finance/student_verification.html
+
+Yeni fayllar:
+apps/finance/universities.py
+apps/finance/data/universities.json
+apps/finance/data/UNIVERSITIES-LICENSE.txt
+apps/finance/data/README.txt
+apps/finance/test_profile_universities.py
+apps/core/static/core/university_select.js
+apps/core/static/core/university_select.css
+reports/profile-university-tests-2026-12-10.txt
+
+Qeyd: əvvəlki Render konfiqurasiya düzəlişləri bu işdən əvvəl də lokal olaraq mövcud idi; bu hesabat profil dəyişikliklərini təsvir edir.

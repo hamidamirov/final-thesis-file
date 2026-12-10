@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% tr "Student Finance Dashboard" %}</title>
+  {{ profile_form.media }}
   <link rel="stylesheet" href="{% static 'core/password_visibility.css' %}">
   <style>
     :root { color-scheme: light; font-family: Arial, sans-serif; color: #172033; background: #f3f6fb; }
@@ -219,6 +220,15 @@
     .panel { min-width: 0; }
     .panel h2 { display: flex; align-items: center; gap: 9px; }
     .panel h2::before { width: 4px; height: 20px; border-radius: 4px; background: #3989df; content: ""; }
+    .profile-layout { align-items: start; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .profile-secondary { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+    .profile-secondary p { line-height: 1.5; overflow-wrap: anywhere; }
+    .profile-password .field-group { margin-bottom: 12px; }
+    .profile-password details summary { cursor: pointer; margin-top: 8px; color: #1675d1; }
+    body[data-theme="dark"] .profile-password details summary { color: #9dcaff; }
+    .profile-photo { gap: 12px; padding: 12px; }
+    .profile-photo .student-avatar { width: 56px; height: 56px; font-size: 21px; }
+    @media (max-width: 1000px) { .profile-layout, .profile-secondary { grid-template-columns: minmax(0, 1fr); } }
     .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
     .profile-grid label { margin: 0 0 6px; font-size: 13px; }
     .profile-grid > .profile-photo, .profile-grid > .errorlist, .profile-submit { grid-column: 1 / -1; }
@@ -243,6 +253,12 @@
     body[data-theme="dark"] :is(.profile-university, .profile-photo-controls .profile-remove-picture) { color: #b9c9dc; }
     body[data-theme="dark"] .profile-password { --password-muted: #b9c9dc; --password-ink: #e7edf5; --password-soft: #253347; }
     body[data-theme="dark"] .profile-grid .errorlist { color: #ffbaba; }
+    .profile-photo-controls .profile-upload-button { display: inline-block; padding: 8px 10px; border: 1px solid #c7d9ee; border-radius: 7px; color: #173b67; background: #e9f1fb; cursor: pointer; margin-top: 6px; }
+    .profile-photo-controls input[type="file"] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    .profile-photo-controls:focus-within .profile-upload-button { outline: 2px solid #3989df; outline-offset: 2px; }
+    .profile-photo-filename { display: block; font-size: 12px; color: #526982; margin-top: 5px; overflow-wrap: anywhere; }
+    body[data-theme="dark"] .profile-photo-controls .profile-upload-button { background: #344b67; border-color: #52647a; color: #e7edf5; }
+    body[data-theme="dark"] .profile-photo-filename { color: #b9c9dc; }
     .transaction-filter { gap: 9px; }
     .transaction-filter input[type="search"] { flex-basis: 190px; }
     .transaction-filter button { min-height: 42px; }
@@ -659,7 +675,7 @@
     </section>
     <section class="dashboard-view" id="my-profile" aria-labelledby="profile-title">
       <h2 id="profile-title">{% tr "My profile" %}</h2>
-      <div class="dashboard-columns">
+      <div class="dashboard-columns profile-layout">
         <section class="panel" aria-labelledby="profile-details-title">
           <h2 id="profile-details-title">{% tr "Profile details" %}</h2>
           <form method="post" enctype="multipart/form-data" class="profile-grid">
@@ -675,7 +691,8 @@
               <div class="profile-photo-controls">
                 <strong class="profile-name">{{ request.user.get_full_name|default:request.user.username }}</strong>
                 {% if profile.university %}<span class="profile-university">{{ profile.university }}</span>{% endif %}
-                <label for="{{ profile_form.profile_picture.id_for_label }}">{% tr "Choose or change photo" %}</label>
+                <label class="profile-upload-button" for="{{ profile_form.profile_picture.id_for_label }}">{% tr "Choose or change photo" %}</label>
+                <span id="profile-photo-filename" class="profile-photo-filename" data-empty="{% tr 'No photo selected' %}" aria-live="polite">{% tr "No photo selected" %}</span>
                 {{ profile_form.profile_picture }}
                 {{ profile_form.profile_picture.errors }}
                 {% if profile.profile_picture %}
@@ -712,14 +729,15 @@
                 {% include "includes/password_control.html" %}
                 {{ field.errors }}
               {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
-                {% if field.help_text %}<div class="password-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+                {% if field.help_text %}{% if field.name == "new_password1" %}<details class="password-help"><summary>{% tr "Password requirements" %}</summary><div id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div></details>{% else %}<div class="password-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}{% endif %}
               </div>
             {% endfor %}
             <p class="submit-row"><button type="submit">{% tr "Update password" %}</button></p>
           </form>
         </section>
       </div>
-      <section class="panel" style="margin-top: 18px" aria-labelledby="student-status-title">
+      <div class="profile-secondary">
+      <section class="panel" aria-labelledby="student-status-title">
         <h2 id="student-status-title">{% tr "Student status" %}</h2>
         <p>{% tr "Account type" %} · {% if student_offers_allowed %}{% tr "Student" %}{% else %}{% tr "Other user" %}{% endif %}</p>
         {% if student_request %}
@@ -742,13 +760,14 @@
         {% endif %}
       </section>
       {% if not request.user.is_staff and not request.user.is_superuser %}
-        <section class="panel" style="margin-top: 18px" aria-labelledby="account-deletion-title">
+        <section class="panel" aria-labelledby="account-deletion-title">
           <h2 id="account-deletion-title">{% tr "Account deletion" %}</h2>
           <div id="account-deletion-status" data-url="{% url 'account_deletion_status' %}" aria-live="polite">
             {% include "includes/account_deletion_status.html" %}
           </div>
         </section>
       {% endif %}
+      </div>
     </section>
     </main>
   </div>
@@ -757,6 +776,7 @@
     (() => {
       const photoPreview = document.getElementById("profile-photo-preview");
       const photoInput = document.getElementById("id_profile_picture");
+      const photoFilename = document.getElementById("profile-photo-filename");
       const removePhoto = document.getElementById("id_remove_profile_picture");
       const originalPhoto = photoPreview.getAttribute("src");
       let previewUrl;
@@ -764,6 +784,7 @@
       const updatePhotoPreview = () => {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         const file = photoInput.files[0];
+        photoFilename.textContent = file ? file.name : photoFilename.dataset.empty;
         previewUrl = file ? URL.createObjectURL(file) : null;
         const source = previewUrl || (!removePhoto?.checked && originalPhoto);
         photoPreview.hidden = !source;

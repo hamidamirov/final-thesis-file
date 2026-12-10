@@ -1,0 +1,10 @@
+.university-picker { position: relative; min-width: 0; width: 100%; }
+.university-picker > input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 11px 12px; border: 1px solid #c7d9ee; border-radius: 8px; background: #f8fbff; color: #173b67; font: inherit; }
+.university-picker > input:focus { outline: 2px solid #3989df; outline-offset: 1px; }
+.university-options { position: absolute; z-index: 20; top: calc(100% + 5px); inset-inline: 0; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; background: #fff; color: #173b67; border: 1px solid #c7d9ee; border-radius: 9px; box-shadow: 0 6px 20px #173b6720; }
+.university-options [role="option"], .university-options p { padding: 10px 12px; margin: 0; overflow-wrap: anywhere; cursor: pointer; font-size: 14px; line-height: 1.4; }
+.university-options [role="option"]:hover, .university-options [aria-selected="true"] { background: #e7f1fd; }
+body[data-theme="dark"] .university-picker > input, body[data-theme="dark"] .university-options { background: #253347; color: #e7edf5; border-color: #43566f; }
+body[data-theme="dark"] .university-options [role="option"]:hover, body[data-theme="dark"] .university-options [aria-selected="true"] { background: #344b67; }
+.university-picker [hidden] { display: none !important; }
+@media (max-width: 600px) { .university-picker > input { font-size: 16px; } .university-options { max-height: 200px; } }

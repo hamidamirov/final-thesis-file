@@ -144,6 +144,12 @@ EXTRA_TRANSLATIONS["az"].update({"Users and groups": "İstifadəçilər və qrup
 EXTRA_TRANSLATIONS["uk"].update({"Users and groups": "Користувачі та групи", "Security": "Безпека"})
 
 
+EXTRA_TRANSLATIONS["az"].update({
+    "Your student status is approved. Student offers are now available.": "Tələbə statusunuz təsdiqlənib. Tələbə təklifləri artıq əlçatandır.",
+    "Your student status request is awaiting administrator review.": "Tələbə statusu üçün müraciətiniz administratorun baxışını gözləyir.",
+    "Choose or change photo": "Şəkil seçin və ya dəyişin",
+})
+
 def translate_ui(text, language="en", **values):
     text = str(text)
     translated = EXTRA_TRANSLATIONS.get(language, {}).get(

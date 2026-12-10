@@ -154,7 +154,7 @@ class StudentStatusTests(TestCase):
         self.assertNotContains(page, ">Other user<")
 
     def test_profile_save_cannot_overwrite_concurrent_student_approval(self):
-        stale_form = StudentProfileForm({"university": "Example University"}, instance=self.profile)
+        stale_form = StudentProfileForm({"university": "Vilnius University"}, instance=self.profile)
         self.assertTrue(stale_form.is_valid())
         StudentProfile.objects.filter(pk=self.profile.pk).update(account_type="student")
         stale_form.save()
@@ -175,7 +175,7 @@ class StudentStatusTests(TestCase):
     def submit_request(self):
         url = reverse("request_student_verification")
         response = self.client.post(url, {
-            "action": "send", "university": "Example University",
+            "action": "send", "university": "Vilnius University",
             "university_email": "student@university.example",
         })
         self.assertRedirects(response, url)

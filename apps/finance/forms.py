@@ -9,9 +9,16 @@ from apps.core.ui_text import translate_ui, ui_lazy
 
 from .models import Budget, SavingsGoal, StudentProfile, Transaction
 from .categories import CATEGORY_TREE, EXPENSE_TREE, INCOME_TREE
+from .universities import UniversityField
 
 
 class StudentProfileForm(forms.ModelForm):
+    university = UniversityField(required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["university"].set_legacy_value(self.instance.university)
+
     profile_picture = forms.ImageField(
         required=False,
         widget=forms.ClearableFileInput(attrs={"accept": "image/*"}),
@@ -240,7 +247,7 @@ class AccountDeletionRequestForm(forms.Form):
 
 
 class StudentVerificationForm(forms.Form):
-    university = forms.CharField(max_length=180, label=ui_lazy("University"))
+    university = UniversityField()
     university_email = forms.EmailField(label=ui_lazy("University email"))
 
     def clean_university_email(self):

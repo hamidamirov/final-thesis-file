@@ -4,6 +4,7 @@
 {% block page_title %}{% tr "Verify student status" %}{% endblock %}
 {% block heading %}{% tr "Verify student status" %}{% endblock %}
 {% block content %}
+  {{ form.media }}
   <p class="delete-description">{% tr "Verify your university email, then an administrator will review your student status." %}</p>
   <form method="post" class="transaction-fields">
     {% csrf_token %}
