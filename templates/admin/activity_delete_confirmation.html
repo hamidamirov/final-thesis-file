@@ -22,9 +22,9 @@
       <input type="hidden" name="action" value="{{ action }}">
       {% if entry_id %}<input type="hidden" name="entry_id" value="{{ entry_id|slugify }}">{% endif %}
       <div>
-        <input type="submit" value="{% translate 'Yes, I’m sure' %}">
+        <input type="submit" value="{% tr 'Yes, I’m sure' %}">
         <input type="hidden" name="confirm" value="yes">
-        <a class="button cancel-link" href="{% url 'admin:index' %}">{% translate "No, take me back" %}</a>
+        <a class="button cancel-link" href="{% url 'admin:index' %}">{% tr "No, take me back" %}</a>
       </div>
     </form>
   </div>

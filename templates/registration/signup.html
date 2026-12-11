@@ -136,7 +136,7 @@
               {% endif %}
               {{ field.errors }}
               {% if field.name == "password1" or field.name == "new_password1" %}{% include "includes/password_strength.html" %}{% endif %}
-              {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
+              {% if field.help_text %}<div class="helptext">{% if field.name == "password1" or field.name == "new_password1" %}{% password_help_text %}{% else %}{{ field.help_text }}{% endif %}</div>{% endif %}
               </div>
             {% endif %}{% endfor %}
             <div class="legal-consent">

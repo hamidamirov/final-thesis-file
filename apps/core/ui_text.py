@@ -4,6 +4,7 @@ from django.utils.translation import get_language
 from .additional_ui_text import ADDITIONAL_UI_TEXT
 from .thesis_ui_text import THESIS_UI_TEXT
 from .final_defense_ui_text import FINAL_DEFENSE_UI_TEXT
+from .reviewed_ui_text import REVIEWED_UI_TEXT
 ADDITIONAL_UI_TEXT.update(THESIS_UI_TEXT)
 ADDITIONAL_UI_TEXT.update(FINAL_DEFENSE_UI_TEXT)
 
@@ -157,6 +158,7 @@ def translate_ui(text, language="en", **values):
     )
     if translated == text and text in ADDITIONAL_UI_TEXT and language in ("lt", "az", "uk"):
         translated = ADDITIONAL_UI_TEXT[text][("lt", "az", "uk").index(language)]
+    translated = REVIEWED_UI_TEXT.get(language, {}).get(text, translated)
     return translated.format(**values) if values else translated
 
 

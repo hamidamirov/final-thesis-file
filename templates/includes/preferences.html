@@ -18,7 +18,7 @@
       <form method="post" action="{% url 'save_preferences' %}">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <button type="submit" name="language" value="{{ code }}" aria-label="{{ label }}" aria-current="{% if site_language == code %}true{% else %}false{% endif %}" title="{{ label }}">{{ code|upper }}</button>
+        <button type="submit" name="language" value="{{ code }}" aria-label="{{ label }}" aria-current="{% if site_language == code %}true{% else %}false{% endif %}" title="{{ label }}">{% if code == "uk" %}UA{% else %}{{ code|upper }}{% endif %}</button>
       </form>
     {% endfor %}
   </div>

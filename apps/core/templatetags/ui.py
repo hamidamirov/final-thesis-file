@@ -74,3 +74,9 @@ def admin_sections(app_list):
         if models:
             sections.append({"key": app["app_label"], "name": app["name"], "models": models})
     return sections
+
+
+@register.simple_tag
+def password_help_text():
+    from apps.core.password_validation import localized_password_help
+    return localized_password_help()
