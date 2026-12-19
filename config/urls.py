@@ -9,6 +9,7 @@ from apps.core.views import database_health, home, manage_admin_activity, save_p
 from apps.core.auth_views import EnvironmentPasswordResetView
 from apps.core.legal import privacy_policy, terms
 from apps.finance.challenges import reset_challenges
+from apps.finance.admin_auth import admin_login_verify
 from apps.finance.account_views import (
     EmailVerificationLoginView, account_deletion_status, login_verify, request_account_deletion, verify_email_change,
 )
@@ -30,6 +31,7 @@ urlpatterns = [
     path("privacy/", privacy_policy, name="privacy_policy"),
     path("terms/", terms, name="terms"),
     path("admin/activity/", admin.site.admin_view(manage_admin_activity), name="manage_admin_activity"),
+    path("admin/login/verify/", admin_login_verify, name="admin_login_verify"),
     path("admin/", admin.site.urls),
     path("accounts/login/", EmailVerificationLoginView.as_view(template_name="registration/login.html"), name="login"),
     path("accounts/login/verify/", login_verify, name="login_verify"),

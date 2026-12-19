@@ -1,0 +1,369 @@
+STUDENTBUDGET — ADMIN PANEL ÜÇÜN EMAIL-BASED TWO-STEP VERIFICATION
+YEKUN TEXNİKİ HESABAT
+
+İcra tarixi: 2026-12-19T14:53:14.425339+02:00
+Saat qurşağı: Europe/Vilnius
+AI aləti: OpenAI Codex
+
+1. TAPŞIRIQ VƏ ƏHATƏ DAİRƏSİ
+
+Professorun tövsiyəsinə əsasən admin girişinə e-poçt kodu ilə ikinci mərhələ əlavə edildi. Mövcud regular user, qeydiyyat, parol bərpası, tələbə təsdiqi, maliyyə şifrələnməsi və şəxsi maliyyə məlumatlarına admin giriş məhdudiyyətləri saxlanıldı.
+
+Bu, email-based two-step verification-dır. Authenticator tətbiqi, TOTP, passkey və ya phishing-resistant MFA implementasiyası kimi təqdim edilməməlidir.
+
+Real istifadəçi məlumatları üzərində əməliyyat aparılmadı. Database reset, real database migration tətbiqi, real istifadəçilərə test məktubu göndərilməsi, GitHub push və Render deploy edilmədi. Word sənədi açılmadı və dəyişdirilmədi. Əvvəldən mövcud commit edilməmiş dəyişikliklər saxlanıldı.
+
+2. ƏVVƏLKİ VƏ YENİ GİRİŞ PROSESİ
+
+Əvvəl: /admin/login/ səhifəsində düzgün username və password admin sessiyası üçün kifayət edirdi. Regular user girişindəki email code adminin birbaşa girişində tələb olunmurdu.
+
+İndi:
+1) Django AdminAuthenticationForm username/password, aktivlik və staff statusunu yoxlayır. Mövcud Axes giriş məhdudiyyətləri qalır.
+2) Mövcud AccountVerification mexanizmi purpose='admin' üçün 6 rəqəmli kod yaradır və hesabın qeydiyyatlı e-poçtuna göndərir.
+3) Bu mərhələdə yalnız anonim gözləyən sessiya mövcuddur. _auth_user_id yazılmır, administrator autentifikasiya edilmir.
+4) /admin/login/verify/ kodu yoxlayır. Yalnız düzgün və vaxtı bitməmiş koddan sonra Django login() çağırılır.
+5) Uğurlu kod bir dəfə istifadə edilir və AccountVerification qeydi silinir. Gözləyən admin məlumatları sessiyadan çıxarılır.
+6) Sessiyaya istifadəçi, hesabın auth/email vəziyyəti və session key ilə bağlı admin_email_verified işarəsi yazılır.
+7) AdminSite.has_permission() həm adi active/staff yoxlamasını, həm də bu işarəni tələb edir. İşarəsiz əvvəlki sessiyalar və birbaşa admin URL-ləri ikinci mərhələni keçə bilmir.
+
+Administrator regular user login səhifəsindən daxil olarsa, həmin mövcud e-poçt kodunu uğurla tamamladıqdan sonra eyni təsdiq işarəsi yaradılır. Parol-only giriş yolu əlavə edilməyib. Regular user hesabına admin işarəsi verilmir.
+
+3. TƏHLÜKƏSİZLİK MƏHDUDİYYƏTLƏRİ
+
+- Kod: 6 rəqəm; etibarlılıq 2 dəqiqə.
+- Kod mətn kimi database-də saxlanmır; mövcud heşləmə funksiyası istifadə edilir.
+- Kod brauzerin gözləyən sessiyasına və hesabın cari parol/e-poçt vəziyyətinə bağlanır.
+- Bir kod üçün 5 yanlış kod cəhdi; sonra hesab/purpose üzrə 15 dəqiqə blok.
+- Aktiv kodun 2 dəqiqəsi bitmədən yeni məktub göndərilmir. Bu fasilə başqa brauzerdən düzgün parol yazılanda da tətbiq edilir.
+- Bir gözləyən admin təsdiqləmə axınında maksimum 3 uğurlu resend var. İlk kodla birlikdə həmin axında maksimum 4 məktub.
+- Gözləyən axın ilk parol yoxlamasından 15 dəqiqə sonra bitir. Aktiv eyni axında parolu təkrar yazmaq resend sayğacını sıfırlamır.
+- 3 resend limiti bir gözləyən axına aiddir; bütün cihazlar üzrə ayrıca qlobal günlük məktub kvotası yaradılmayıb. Hesab üzrə aktiv kodun 2 dəqiqəlik fasiləsi isə database qeydi ilə qorunur.
+- Resend yanlış cəhdlərdən yaranmış 15 dəqiqəlik bloku keçmir.
+- E-poçt göndərişi uğursuz olduqda autentifikasiya açılmır. Uğursuz resend uğurlu göndəriş sayına əlavə edilmir.
+- Session key paroldan sonra və yekun autentifikasiyada dəyişir. Təsdiq işarəsi başqa session key və ya istifadəçi üçün qəbul edilmir.
+- Pending axında parol/e-poçt dəyişməsi və staff statusunun geri alınması girişin rədd edilməsinə səbəb olur.
+- Next yönləndirməsi həm login mərhələsində, həm də koddan sonra yoxlanır; xarici ünvan qəbul edilmir.
+- Təsdiq səhifələri cache edilməmək üçün no-store başlığı alır.
+- Parol, kod, resend və logout əməliyyatları mövcud CSRF qorunmasından istifadə edir.
+
+Logout: həm uğurlu admin sessiyası, həm də gözləyən giriş POST logout ilə təmizlənir. Default Django admin logout wrapper-i gözləyən sessiyaları buraxmadığı üçün həmin marşrut təhlükəsiz LogoutView-ə yönəldildi; POST və CSRF tələbi saxlanıldı. Logout marşrutu saxlanılıb; son yığcam UI-də ayrıca Cancel düyməsi göstərilmir.
+
+Logout autentifikasiya və pending sessiya məlumatlarını silir. Database-dəki vaxt/cəhd/blok metadatası silinmir ki, logout ilə limit keçilməsin. Köhnə kodun brauzer tokeni sessiya ilə silindiyindən həmin sessiyadan istifadəsi mümkün deyil. Ləğvdən dərhal sonra yeni girişdə aktiv əvvəlki kodun qlobal 2 dəqiqəlik fasiləsi ilə qarşılaşmaq mümkündür.
+
+4. DATABASE VƏ MİQRASİYA
+
+AccountVerification.Purpose üçün ADMIN='admin' seçimi əlavə edildi.
+Yeni cədvəl və yeni database sütunu əlavə olunmadı. Mövcud user, purpose, browser_hash, code_hash, account_hash, expires_at, attempts_left, blocked_until və recipient_email sahələri təkrar istifadə edilir.
+Resend sayğacı və ilkin parol yoxlama vaxtı serverdə saxlanan Django pending sessiyasında yerləşir.
+
+Yeni migration: apps/finance/migrations/0027_admin_verification_purpose.py.
+Migration yalnız purpose sahəsinin choices metadata-sını yeniləyir. İzolə olunmuş SQLite sqlmigrate nəticəsi '(no-op)' göstərdi; fiziki sütun dəyişməsi və məlumat çevrilməsi yoxdur.
+Migration test bazasına tətbiq edildi; real MySQL/PostgreSQL və production bazasına tətbiq edilmədi. Deployment zamanı migration tarixçəsi ayrıca yoxlanmalıdır.
+
+5. İNTERFEYS VƏ E-POÇT
+
+Son UI düzəlişindən sonra admin/email_verify.html regular user üçün olan registration/account_verify.html şablonunu təkrar istifadə edir. Başlıq, izah, altı kod qutusu, vaxt sayğacı, Verify düyməsi və mərkəzləşdirilmiş Back to login keçidi eynidir. Əlavə görünən sayğaclar, cancel və seçim düymələri çıxarılıb. Resend code yalnız kodun vaxtı bitdikdə və server limitləri icazə verdikdə görünür. Logout endpoint-i pending və authenticated sessiyaları təmizləməyə davam edir.
+English, Azerbaijani, Lithuanian və Ukrainian mətnləri əlavə edildi. Light/dark mode və mövcud dil/mövzu seçimi saxlanıldı.
+Yeni e-poçt HTML şablonu yaradılmadı: mövcud emails/verification_code.html və plain-text alternative istifadə olunur. Administrator üçün ayrıca tərcümə olunan məktub başlığı əlavə edildi.
+
+Brauzer QA: 4 dil x 2 mövzu x 2 vəziyyət (aktiv kod/bloklanma) x 3 en (320,375,1440 px) = 48 render edilmiş sintetik önizləmə. 48 variantda üfüqi daşma yox idi; aktiv vəziyyətdə 6 kod qutusu və bloklanmış vəziyyətdə bağlı submit düzgün idi. Bu, real SMTP və real production login sınağı deyil. Fiziki telefonlarda manual yoxlama qalır.
+
+6. FAKTİKİ TAM AUTOMATED TEST NƏTİCƏSİ
+
+Başlama vaxtı: 2026-12-19T14:53:14.425339+02:00
+Python: 3.12.7
+Django: 5.2.18
+SQLite: 3.45.3
+Mühit: Windows, layihənin virtual environment-i; SQLite in-memory.
+Email: yalnız locmem, real SMTP məktubu yoxdur.
+Test prosesində xarici şəbəkə və qeyri-test database bağlantıları bloklanıb.
+
+Ümumi test sayı: 138
+Passed: 138
+Failed: 0
+Errors: 0
+Skipped: 0
+Unittest icra müddəti: 333.320 saniyə.
+İcra və əlavə check əməliyyatlarının birlikdə vaxtı: 335.938 saniyə.
+Unittest-in öz icra vaxtı full-suite-terminal.txt faylındakı 'Ran ... tests in ...s' sətrindədir.
+
+Yeni admin autentifikasiyası testləri: 38.
+Yeni admin testlərindən keçən: 38.
+Bu testlər ümumi sayın daxilindədir; ümumi nəticəyə ikinci dəfə əlavə edilmir.
+Əvvəlki tarixlərdəki 100/90/58 testlik nəticələr bu sayla toplanmayıb.
+
+Terminal əmri (layihə kökündən):
+.venv\Scripts\python.exe -B -X utf8 "C:\Users\admin\.codex\visualizations\2026\10\23\01a169a0-98f7-70b1-b64a-19ac21daf067\admin-email-verification-2026-12-19\run_tests.py" --full
+
+Bu wrapper DiscoverRunner.run_tests(['apps.core', 'apps.finance']) çağırır, ayrıca yaddaş test bazası yaradır və sintetik mühitə məcbur edir. manage.py test-i real database konfiqurasiyası ilə kor-koranə çağırmaq əvəzinə bu izolə edilmiş icra istifadə olunub.
+
+Django System Check: problem yoxdur.
+makemigrations --check --dry-run: No changes detected.
+Test zamanı mənbə faylları dəyişməyib: True.
+Test zamanı Git statusu dəyişməyib: True.
+Qoşulan backend-lər: django.db.backends.sqlite3.
+
+İlkin inkişaf yoxlamasında logout-un pending sessiyanı silməməsi tapıldı və düzəldildi. HTTPS CSRF testinin Origin başlığı da düzgün quruldu. Bu ilkin uğursuz icralar yekun tam dəstin nəticəsi kimi təqdim edilmir.
+
+7. YENİ TESTLƏRİN ADLARI, MƏQSƏDLƏRİ VƏ NƏTİCƏLƏRİ
+
+Fayl: apps/finance/test_admin_auth.py
+Sinif: AdminEmailVerificationTests
+
+1. test_superuser_requires_code_then_can_open_admin
+Məqsəd: Superuser üçün paroldan sonra sessiyanın açılmaması, 6 rəqəmli kod, 2 dəqiqə müddət və uğurlu ikinci mərhələ.
+Nəticə: PASS
+
+2. test_staff_account_also_requires_both_steps
+Məqsəd: Adi administrator üçün iki mərhələ; əlavə model icazələrinin avtomatik verilməməsi.
+Nəticə: PASS
+
+3. test_regular_user_cannot_start_admin_verification
+Məqsəd: Regular user üçün admin kodunun və admin girişinin rədd edilməsi.
+Nəticə: PASS
+
+4. test_inactive_admin_cannot_start_verification
+Məqsəd: Deaktiv edilmiş adminin girişə başlaya bilməməsi.
+Nəticə: PASS
+
+5. test_missing_email_fails_closed
+Məqsəd: E-poçtu olmayan admin üçün girişin bağlı qalması.
+Nəticə: PASS
+
+6. test_email_failure_never_creates_authenticated_session
+Məqsəd: E-poçt göndərilməsi uğursuz olduqda köhnə autentifikasiya sessiyasının da saxlanmaması.
+Nəticə: PASS
+
+7. test_wrong_code_rejected_and_attempt_count_decreases
+Məqsəd: Yanlış kodun rədd edilməsi və cəhd sayının azalması.
+Nəticə: PASS
+
+8. test_expired_code_rejected
+Məqsəd: Vaxtı bitmiş kodun rədd edilməsi.
+Nəticə: PASS
+
+9. test_consumed_code_cannot_authenticate_a_new_session
+Məqsəd: İstifadə edilmiş kodun yeni sessiyada təkrar işləməməsi.
+Nəticə: PASS
+
+10. test_second_stage_blocks_admin_index_and_deep_links
+Məqsəd: İkinci mərhələdən əvvəl əsas admin səhifəsi və dərin URL-lərin bağlanması.
+Nəticə: PASS
+
+11. test_password_only_existing_session_has_no_admin_permission
+Məqsəd: Əvvəlki parol əsaslı sessiyanın admin üçün kifayət etməməsi.
+Nəticə: PASS
+
+12. test_email_code_is_bound_to_original_browser
+Məqsəd: Kodun başqa brauzerin təsdiqləmə sessiyasında qəbul edilməməsi.
+Nəticə: PASS
+
+13. test_resend_before_expiry_does_not_send_or_reset_attempts
+Məqsəd: İki dəqiqədən əvvəl əlavə məktub göndərilməməsi və yanlış cəhd sayının sıfırlanmaması.
+Nəticə: PASS
+
+14. test_resend_after_expiry_replaces_old_code
+Məqsəd: Vaxt bitəndə yeni kod, əvvəlki kodun etibarsızlaşması və yeni kodla giriş.
+Nəticə: PASS
+
+15. test_three_resends_per_pending_flow_and_login_does_not_reset_budget
+Məqsəd: Bir gözləyən axında 3 resend limiti və eyni axında parolun yenidən daxil edilməsi ilə sayğacın sıfırlanmaması.
+Nəticə: PASS
+
+16. test_email_failure_on_resend_keeps_session_unauthenticated
+Məqsəd: Resend məktubu göndərilməyəndə autentifikasiyanın açılmaması və uğursuz göndərişin büdcədən çıxılmaması.
+Nəticə: PASS
+
+17. test_five_wrong_codes_lock_verification_and_resend
+Məqsəd: Beş yanlış koddan sonra 15 dəqiqə blok; düzgün kod və resend ilə blokun keçilməməsi.
+Nəticə: PASS
+
+18. test_new_browser_cannot_bypass_account_send_cooldown
+Məqsəd: Yeni brauzerdən parolu daxil etməklə hesab üzrə aktiv kodun göndəriş fasiləsinin keçilməməsi.
+Nəticə: PASS
+
+19. test_pending_logout_clears_session_and_preserves_lockout
+Məqsəd: Gözləyən sessiyanın logout ilə təmizlənməsi, təhlükəsizlik blokunun bazada saxlanması.
+Nəticə: PASS
+
+20. test_authenticated_logout_clears_verified_mark
+Məqsəd: Autentifikasiya və admin təsdiq işarəsinin logout ilə silinməsi.
+Nəticə: PASS
+
+21. test_session_key_rotates_at_each_authentication_stage
+Məqsəd: Parol və kod mərhələlərində session key-in dəyişməsi.
+Nəticə: PASS
+
+22. test_copying_verified_mark_to_another_session_does_not_grant_admin
+Məqsəd: Təsdiq işarəsinin başqa sessiyaya və istifadəçiyə köçürülməsi ilə admin girişinin açılmaması.
+Nəticə: PASS
+
+23. test_regular_user_login_is_unchanged
+Məqsəd: Adi istifadəçinin mövcud parol və e-poçt kodu axınının işləməsi.
+Nəticə: PASS
+
+24. test_staff_regular_login_still_requires_email_before_admin_access
+Məqsəd: Administratorun regular login səhifəsindən də yalnız e-poçt kodundan sonra admin girişinin açılması.
+Nəticə: PASS
+
+25. test_external_next_url_is_rejected
+Məqsəd: Xarici next URL-nin qəbul edilməməsi.
+Nəticə: PASS
+
+26. test_tampered_pending_next_is_rechecked_after_verification
+Məqsəd: Sessiyada saxlanılan next ünvanının ikinci mərhələdən sonra da yoxlanması.
+Nəticə: PASS
+
+27. test_account_email_change_invalidates_pending_code_and_resend
+Məqsəd: E-poçt dəyişəndə gözləyən admin axınının etibarsızlaşması.
+Nəticə: PASS
+
+28. test_account_password_change_invalidates_pending_flow
+Məqsəd: Parol dəyişəndə gözləyən admin axınının etibarsızlaşması.
+Nəticə: PASS
+
+29. test_staff_permission_revocation_blocks_second_stage
+Məqsəd: Admin səlahiyyəti geri alındıqda ikinci mərhələdə girişin rədd edilməsi.
+Nəticə: PASS
+
+30. test_pending_password_verification_expires_after_fifteen_minutes
+Məqsəd: Parol yoxlanmış gözləyən axının 15 dəqiqə sonra bağlanması.
+Nəticə: PASS
+
+31. test_admin_code_cannot_be_substituted_with_regular_login_code
+Məqsəd: Regular login kodunun ayrıca admin kodu yerinə qəbul edilməməsi.
+Nəticə: PASS
+
+32. test_get_resend_and_missing_pending_never_authenticate
+Məqsəd: GET ilə resend əməliyyatının aparılmaması və gözləyən axın olmadan giriş verilməməsi.
+Nəticə: PASS
+
+33. test_verification_pages_are_not_cached
+Məqsəd: Təsdiq səhifəsinin no-store başlığı ilə qaytarılması.
+Nəticə: PASS
+
+34. test_csrf_required_for_password_code_resend_and_logout
+Məqsəd: Parol, kod, resend və logout POST sorğularında CSRF tələbi.
+Nəticə: PASS
+
+35. test_translations_themes_and_existing_email_design
+Məqsəd: Dörd dil, light/dark mode və mövcud HTML e-poçt dizaynı.
+Nəticə: PASS
+
+36. test_private_financial_admin_urls_remain_unavailable_after_verification
+Məqsəd: İki mərhələni keçmiş superuser üçün də şəxsi maliyyə admin URL-lərinin bağlı qalması.
+Nəticə: PASS
+
+37. test_admin_email_subject_is_localized_in_all_four_languages
+Məqsəd: Administrator kodu məktubunun başlığının dörd dildə olması.
+Nəticə: PASS
+
+38. test_email_change_invalidates_previously_verified_admin_mark
+Məqsəd: Artıq təsdiqlənmiş admin sessiyasında e-poçt dəyişəndə işarənin etibarsızlaşması.
+Nəticə: PASS
+
+8. MÖVCUD FUNKSİYALARIN QORUNMASI
+
+Tam suite regular user girişini, qeydiyyatı, password recovery-ni, student verification-u, admin privacy-ni, şəxsi məlumatlara müdaxilə məhdudiyyətlərini, maliyyə şifrələnməsini, hesablamaları, kateqoriyaları, Excel/CSV export-u, challenge-ləri, profil/universitet seçimini, məbləğ limitlərini və tərcümələri əhatə edir.
+Mövcud authorization testlərindəki force_login fixture-ləri test-only force_verified_login ilə uyğunlaşdırıldı. Bu fixture adminin hər iki mərhələni keçmiş vəziyyətini qurur; onun özü login-in təhlükəsizliyinin sübutu deyil. Yeni admin autentifikasiya testləri real Django password yoxlaması və sintetik email kodu axınını ayrıca işlədir.
+Şəxsi Transaction/Budget/SavingsGoal/UserChallenge admin modelləri qeydiyyatsız qalır. Email masking və mövcud role-based model icazələri dəyişdirilmədi. AES-256-GCM funksiyası, açarlar və maliyyə sahələri bu tapşırıqda dəyişdirilmədi.
+
+9. SAVINGS GOAL INVALID IDENTIFIER — AYRICA DİAQNOSTİKA
+
+Ayrıca yoxlamanın vaxtı: 2026-12-19T14:54:48.452195+02:00.
+Sintetik hesabın goal_contribution sorğusunda goal_id='invalid' göndərildi.
+HTTP nəticəsi: 500.
+Exception tipi: ValueError.
+Cavabda traceback görünməsi: False.
+Sintetik goal-un saved_amount dəyəri dəyişməyib: True.
+apps/finance/views.py SHA-256: f2c9f07645babc6c92877c1a86726e6eb0573dffa71a2dad41a4def252b2a4dc.
+Bu hash tapşırıq zamanı əvvəl və sonra eyni idi. Həmin funksiya dəyişdirilmədi.
+
+Nəticə: əvvəlki ID yoxlama problemi hələ mövcuddur. HTTP 500 düzəliş tələb edir; məlumat sızması bu sınaqda müşahidə edilmədi. Bu ayrıca diaqnostik probe-dur və ümumi automated suite sayına əlavə edilməyib. Suite-in keçməsi həmin problemin həll edildiyini göstərmir.
+
+10. DƏYİŞDİRİLƏN FAYLLAR
+
+- apps/core/additional_ui_text.py
+- apps/core/tests.py
+- apps/finance/account_verification.py
+- apps/finance/account_views.py
+- apps/finance/models.py
+- apps/finance/test_profile_universities.py
+- apps/finance/tests.py
+- config/settings.py
+- config/urls.py
+- templates/registration/signup_verify.html
+
+11. YARADILAN FAYLLAR
+
+- apps/core/admin_config.py
+- apps/core/admin_site.py
+- apps/core/testing.py
+- apps/finance/admin_auth.py
+- apps/finance/migrations/0027_admin_verification_purpose.py
+- apps/finance/test_admin_auth.py
+- templates/admin/email_verify.html
+
+Əlavə sübutlar layihədən kənar bu hesabat qovluğundadır: run_tests.py, full-suite-terminal.txt, full-suite-results.json, savings-id-probe.json, check_migration.py və ilkin test qeydləri. Yeni hesabat faylının özü StudentBudget-Admin-Two-Step-Technical-Report-AZ.txt-dir.
+
+12. QALAN MƏHDUDİYYƏTLƏR
+
+- E-poçt əsaslı iki mərhələ phishing-resistant deyil və e-poçt hesabının təhlükəsizliyindən asılıdır.
+- TOTP/authenticator, passkey, hardware security key və recovery-code sistemi əlavə olunmadı.
+- Real SMTP çatdırılması, Spam/Inbox davranışı, fiziki telefonlar və production TLS/proxy ayrıca manual yoxlanmalıdır.
+- Bu icrada MySQL və PostgreSQL üzrə yeni tam test nəticəsi yoxdur. SQLite uğuru həmin backend-lərin tam uyğunluğunun sübutu deyil.
+- Paralel worker-lərdə yük və race stress testi aparılmadı. Kod əməliyyatları mövcud transaction/user-row-lock mexanizmini təkrar istifadə edir.
+- İkinci mərhələdən sonra admin təsdiqi cari Django sessiyası üçün qüvvədədir; ayrıca periodik step-up timeout əlavə edilmədi. Mövcud Django sessiya siyasəti qalır.
+- Brauzerdəki eyni aktiv sessiyanın oğurlanmasına qarşı tam zəmanət verilmir.
+- Kod sayğacları ayrıca OTP analytics/audit dashboard kimi təqdim edilmir; belə yeni dashboard yaradılmadı.
+- Ləğv edilmiş pending kodun throttle qeydi silinmədiyi üçün dərhal yeni girişdə 2 dəqiqəlik fasilə qala bilər.
+- Savings Goal ID problemi ayrıca açıq qalır.
+
+13. DİPLOM İŞİNDƏ YENİLƏNMƏLİ HİSSƏLƏR
+
+Functional Requirements üçün təklif olunan yeni tələblər (mövcud FR nömrələri kimi təqdim edilmir):
+FR-ADM-01: Active/staff administrator düzgün paroldan sonra e-poçt kodunu təsdiqləməlidir.
+FR-ADM-02: Kod 6 rəqəmli, 2 dəqiqəlik və birdəfəlik olmalıdır.
+FR-ADM-03: Yanlış kodlar və resend yuxarıda göstərilən limitlərə tabe olmalıdır.
+FR-ADM-04: Admin endpoint-ləri ikinci mərhələ tamamlanmadan açılmamalıdır.
+FR-ADM-05: Uğursuz email, logout, ləğv və vaxtı bitmiş pending axın təhlükəsiz idarə edilməlidir.
+FR-ADM-06: Superuser üçün də istisnasız eyni tələb tətbiq edilməlidir.
+FR-ADM-07: Dörd dil, light/dark və responsive təsdiqləmə səhifəsi olmalıdır.
+
+Non-Functional Requirements:
+Təhlükəsizlik tələbi admin authentication assurance ilə gücləndirilib. Məxfilik və least-privilege tələbləri qalır. Usability/responsiveness tələbləri yeni səhifəyə şamil olunur. Availability bölməsində e-poçt xidmətindən asılılıq və fail-closed davranışı izah edilməlidir. Avtomatik test nəticələri backend və tarix üzrə ayrıca təqdim olunmalıdır.
+
+Yenilənməli diaqramlar və bölmələr:
+- Admin login use case və pre/post-conditions.
+- Authentication activity diagram: password -> pending -> email code -> authenticated/locked/expired/cancelled.
+- Sequence diagram: Browser, Django Admin login, email provider, AccountVerification, Django Session, AdminSite permission guard.
+- ER diagramın attribute təsviri: purpose üçün admin seçimi; yeni cədvəl/əlaqə yoxdur.
+- Role/access-control matrix: admin üçün ikinci mərhələ şərti; şəxsi maliyyə icazələri dəyişmir.
+- Implementation, Security Evaluation, Chapter 4 Testing, limitations və screenshots.
+
+14. APPENDIX 4 ÜÇÜN QEYD
+
+Topic: Admin Panel üçün email-based two-step verification.
+AI Tool: OpenAI Codex; konkret model versiyası barədə təsdiqlənməyən iddia verilmir.
+Original Prompt — xülasə, sözbəsöz sitat deyil: Tələbə professorun tövsiyəsi ilə bütün admin və superuser hesablarına 6 rəqəmli, 2 dəqiqəlik e-poçt kodu, təhlükəsiz resend/cəhd limitləri, ikinci mərhələdən əvvəl sessiyanın açılmaması, logout təmizlənməsi, dörd dil və responsive dizayn tələb etdi. Mövcud maliyyə məxfiliyinin və AES şifrələməsinin qorunmasını, izolə edilmiş testləri, Savings Goal probleminin dəyişdirilmədən yoxlanmasını və Azərbaycan dilində faktiki hesabat istədi. Word dəyişikliklərini və avtomatik GitHub push-u qadağan etdi.
+AI Output: Mövcud AccountVerification və email dizaynını təkrar istifadə edən admin axını, xüsusi AdminSite permission guard, server sessiyasına bağlı təsdiq işarəsi, məhdud resend, logout düzəlişi, choices migration, yeni testlər və bu hesabat hazırlandı.
+Student's Contribution: Professor rəyini təqdim etdi, funksional/təhlükəsizlik sərhədlərini, dörd dil və mövcud dizayn tələbini, məlumatların qorunmasını, test mühitini, açıq qalan problemin dəyişdirilməməsini və publish qərarının özündə qalmasını müəyyən etdi. Son versiyanın real SMTP və fiziki cihaz qəbul yoxlaması hələ tələbə tərəfindən aparılmalıdır; aparılmış kimi göstərilmir.
+Final Result və Verification: Yuxarıdakı faktiki suite, ayrıca Savings Goal probe-u və render edilmiş browser QA ilə məhdudlaşdırılır. Kod production deploy edilmiş kimi təqdim edilmir.
+
+15. MANUAL QƏBUL YOXLAMALARI
+
+1) Lokal serveri yenidən başladın. Əvvəlki admin sessiyası ilə Admin Panel-in yeni təsdiq tələb etdiyini yoxlayın.
+2) Öz real admin hesabınızla düzgün username/password yazın: panel açılmadan kod səhifəsi gəlməlidir. Mailin düzgün hesaba, HTML və mətn formatında çatmasını Inbox/Spam daxilində yoxlayın.
+3) Vaxtında düzgün kodla giriş, yanlış kod, vaxtı bitmiş kod və istifadə edilmiş kod ssenarilərini öz sınaq hesabınızda yoxlayın.
+4) Resend-in kodun vaxtından əvvəl bağlı olmasını, sonra işləməsini, qalan sayın azalmasını və limitin tətbiqini yoxlayın. Yanlış kod blokunu öz test admininizdə yoxlayın; 15 dəqiqəlik blok gözlənilən nəticədir.
+5) Gözləyən halda POST logout, uğurlu girişdən sonra Logout və köhnə səhifəyə geri qayıtma ssenarilərini yoxlayın.
+6) Adi staff və superuser hesablarını ayrıca, regular user-in adminə girişinin rədd edilməsini ayrıca yoxlayın. İcazəsi olmayan model funksiyası iki mərhələdən sonra da açılmamalıdır.
+7) Real telefonda dörd dil və light/dark mode; regular login, signup, password recovery və student verification e-poçtlarını yoxlayın.
+8) Deployment əvvəlində mövcud migration vəziyyətini və email konfiqurasiyasını yoxlayın. Yeni 0027 choices migration-ının tətbiqi ayrıca idarə olunmalıdır. Real migration bu tapşırıqda avtomatik icra olunmadı. Production və GitHub üçün tələbənin ayrıca göstərişi gözlənilir.
+
+
+16. SON UI UYĞUNLAŞDIRMASI — ƏLAVƏ FAKTİKİ NƏTİCƏ
+
+Son UI dəyişikliyindən sonra ayrıca 47 test işlədi: Passed 47, Failed 0, Errors 0, Skipped 0. Bu, əvvəlki 138 testə əlavə edilərək yeni ümumi say kimi göstərilmir.
+Əlavə dəyişən mənbə faylları: templates/registration/account_verify.html və apps/core/static/core/verification_timer.js. Admin səhifəsinin kontekst mətnləri və mövcud UI test assertion-ları uyğunlaşdırıldı. Authentication və limit məntiqi dəyişmədi.
+Son görünüş üçün 4 dil x 2 mövzu x 3 en = 24 browser variantı daşmasız yoxlanıldı. Qısaldılmış sintetik timer ilə gizli resend düyməsinin vaxt bitəndə görünməsi ayrıca təsdiqləndi. Əvvəlki 48 variant ilkin dizaynın yoxlaması idi.

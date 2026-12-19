@@ -1,0 +1,34 @@
+/* Inline feedback follows the existing form layout in both themes. */
+.numeric-input-error { display: block; flex: 1 1 100%; margin: 5px 0 0; color: #b42332; font-size: 12px; line-height: 1.45; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+.numeric-input-error[hidden] { display: none; }
+input.numeric-input-invalid { border-color: #b42332 !important; }
+body[data-theme="dark"] .numeric-input-error { color: #ffb4bc; }
+body[data-theme="dark"] input.numeric-input-invalid { border-color: #ffb4bc !important; }
+.budget-preview-content, .budget-inputs, .budget-chart-area { min-width: 0; }
+.budget-inputs input { box-sizing: border-box; width: 100%; min-width: 0; }
+.budget-result strong, .budget-donut-center strong { max-width: 100%; overflow-wrap: anywhere; }
+.budget-donut-center strong { font-size: clamp(11px, 1.2vw, 15px); }
+
+.budget-preview { min-width: 0; box-sizing: border-box; }
+.budget-preview-content { width: 100%; }
+.budget-inputs label, .budget-result > * { min-width: 0; }
+.budget-result { grid-template-columns: 34px minmax(0, 1fr); }
+.budget-donut-center { width: 68%; }
+@media (max-width: 760px) {
+  .hero { width: calc(100% + 32px); left: 0; margin-left: -16px; }
+  .hero > * { min-width: 0; }
+}
+@media (max-width: 560px) {
+  .budget-preview-header { flex-wrap: wrap; }
+  .preview-heading { flex: 1 1 110px; min-width: 0; }
+  .live-badge { white-space: normal; max-width: 100%; }
+}
+
+.budget-result strong.is-large { font-size: clamp(18px, 1.45vw, 22px); letter-spacing: -.3px; white-space: nowrap; }
+@media (min-width: 761px) and (max-width: 980px) {
+  .hero { width: calc(100% + 48px); left: 0; margin-left: -24px; }
+  .header-area header { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .header-area .header-main, .header-area .header-tools { min-width: 0; }
+  .header-area .header-tools { flex-wrap: wrap; }
+  .header-area .brand { white-space: normal; }
+}

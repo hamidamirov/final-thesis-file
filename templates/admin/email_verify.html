@@ -1,0 +1,9 @@
+{% extends "registration/account_verify.html" %}
+{% load l10n ui %}
+{% block verification_resend %}
+  <form method="post" class="resend-form" id="admin-resend-form" data-resend-after-expiry data-blocked="{{ is_blocked|yesno:'true,false' }}" {% if not can_resend %}hidden{% endif %}>
+    {% csrf_token %}
+    <button type="submit" id="verification-resend" name="action" value="resend" data-resends-left="{{ resends_left|unlocalize }}" {% if not can_resend %}disabled{% endif %}>{% tr "Resend code" %}</button>
+  </form>
+  {% if resend_error %}<p class="errorlist" role="alert">{{ resend_error|translate:site_language }}</p>{% endif %}
+{% endblock %}

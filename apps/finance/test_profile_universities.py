@@ -50,7 +50,8 @@ class ProfilePrivacyTests(TestCase):
         self.root = users.create_superuser("root-profile", "admin@example.test", "Existing-password-42!")
         self.owner = users.create_user("profile-owner", "owner@example.test", "Existing-password-42!", first_name="Original", last_name="Person")
         self.profile = StudentProfile.objects.create(user=self.owner, university="Vilnius University")
-        self.client.force_login(self.root)
+        from apps.core.testing import force_verified_login
+        force_verified_login(self.client, self.root)
 
     def test_superuser_personal_fields_and_profile_are_readonly(self):
         url = reverse("admin:auth_user_change", args=[self.owner.pk])

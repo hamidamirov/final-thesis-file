@@ -62,6 +62,7 @@ def issue_code(request, authenticated_user, purpose, *, recipient=None):
     code = f"{randbelow(1_000_000):06d}"
     subject = {
         AccountVerification.Purpose.LOGIN: "Your StudentBudget sign-in code",
+        AccountVerification.Purpose.ADMIN: "Your StudentBudget administrator sign-in code",
         AccountVerification.Purpose.DELETION: "Confirm your StudentBudget deletion request",
         AccountVerification.Purpose.EMAIL: "Confirm your StudentBudget email change",
         AccountVerification.Purpose.STUDENT: "Verify your university email",

@@ -66,6 +66,10 @@ def login_verify(request):
         if user:
             request.session.pop("pending_login", None)
             login(request, user, backend=pending["backend"])
+            # Staff signing in through the regular email-code flow have also
+            # completed both steps; a password-only session never gets this mark.
+            from .admin_auth import mark_admin_verified
+            mark_admin_verified(request, user)
             return HttpResponseRedirect(pending["next"])
         form.add_error("code", localize_ui(error))
     return render(request, "registration/account_verify.html", {

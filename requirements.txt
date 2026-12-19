@@ -5,3 +5,6 @@ Pillow>=10.0,<13.0
 django-axes[ipware]>=9.0,<10.0
 XlsxWriter>=3.2,<4.0
 cryptography>=46,<47
+gunicorn>=27,<28; sys_platform != "win32"
+psycopg[binary]>=3.2,<4
+whitenoise>=6.9,<7

@@ -1,3 +1,4 @@
+from apps.core.testing import force_verified_login
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
@@ -42,7 +43,7 @@ class MonthlyWorkbookTests(TestCase):
             user=user, type=Transaction.Type.EXPENSE, category="Previous year",
             amount=Decimal("4.00"), date=previous_month,
         )
-        self.client.force_login(user)
+        force_verified_login(self.client, user)
         response = self.client.get(reverse("monthly_report_xlsx"), {"month": today.strftime("%Y-%m")})
         self.assertEqual(response.status_code, 200)
         self.assertIn(f"finance-report-{today:%Y-%m}-01-to-{today:%Y-%m-%d}.xlsx", response["Content-Disposition"])
@@ -71,7 +72,7 @@ class MonthlyWorkbookTests(TestCase):
 class ReportDateRangeTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("range-student")
-        self.client.force_login(self.user)
+        force_verified_login(self.client, self.user)
         for day, kind, amount in (
             (date(2026, 10, 14), "expense", "200"),
             (date(2026, 10, 15), "income", "100"),
@@ -170,7 +171,7 @@ class StudentStatusTests(TestCase):
             title="Verified student offer", provider="Campus store",
             category="Food", discount_code="PRIVATE-STUDENT-CODE", is_active=True,
         )
-        self.client.force_login(self.user)
+        force_verified_login(self.client, self.user)
 
     def submit_request(self):
         url = reverse("request_student_verification")
@@ -196,7 +197,7 @@ class StudentStatusTests(TestCase):
         self.assertIsNotNone(request.email_verified_at)
         self.assertNotContains(self.client.get(dashboard), "PRIVATE-STUDENT-CODE")
         url = reverse("admin:finance_studentverificationrequest_review", args=[request.pk])
-        self.client.force_login(self.admin)
+        force_verified_login(self.client, self.admin)
         self.assertEqual(self.client.get(url).status_code, 405)
         page = self.client.get(reverse("admin:finance_studentverificationrequest_change", args=[request.pk]))
         self.assertContains(page, 'value="approved"')
@@ -206,7 +207,7 @@ class StudentStatusTests(TestCase):
         self.assertEqual(request.status, "approved")
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.account_type, StudentProfile.AccountType.STUDENT)
-        self.client.force_login(self.user)
+        force_verified_login(self.client, self.user)
         self.assertContains(self.client.get(dashboard), "PRIVATE-STUDENT-CODE")
         self.assertContains(self.client.get(dashboard), "University domain checked.")
 
@@ -214,11 +215,11 @@ class StudentStatusTests(TestCase):
         entry = self.submit_request()
         url = reverse("admin:finance_studentverificationrequest_review", args=[entry.pk])
         staff = get_user_model().objects.create_user("unauthorized-reviewer", is_staff=True)
-        self.client.force_login(staff)
+        force_verified_login(self.client, staff)
         self.assertEqual(self.client.post(url, {"decision": "approved"}).status_code, 403)
-        self.client.force_login(self.admin)
+        force_verified_login(self.client, self.admin)
         self.client.post(url, {"decision": "declined", "review_note": "Use your university address."})
-        self.client.force_login(self.user)
+        force_verified_login(self.client, self.user)
         self.assertContains(self.client.get(reverse("dashboard")), "Use your university address.")
         self.assertNotContains(self.client.get(reverse("dashboard")), "PRIVATE-STUDENT-CODE")
 
@@ -268,11 +269,11 @@ class AdministratorPrivacyTests(TestCase):
         self.owner = users.create_user("private-student", email="private.student@example.test", password="Existing-password-42!")
         self.root = users.create_superuser("technical-admin", email="root@example.test")
         StudentProfile.objects.create(user=self.owner)
-        self.client.force_login(self.admin)
+        force_verified_login(self.client, self.admin)
 
     def test_admin_sections_match_sidebar_and_respect_role_permissions(self):
         for viewer in (self.admin, self.root):
-            self.client.force_login(viewer)
+            force_verified_login(self.client, viewer)
             with self.subTest(viewer=viewer.username):
                 page = self.client.get(reverse("admin:index"))
                 for section in ("accounts", "requests", "content", "security"):
@@ -293,7 +294,7 @@ class AdministratorPrivacyTests(TestCase):
             SavingsGoal.objects.create(user=self.owner, name="Private goal", target_amount=100),
         )
         for viewer in (self.admin, self.root):
-            self.client.force_login(viewer)
+            force_verified_login(self.client, viewer)
             for record in records:
                 model = record._meta.model_name
                 with self.subTest(viewer=viewer.username, model=model):
@@ -305,7 +306,7 @@ class AdministratorPrivacyTests(TestCase):
             object_id=str(records[1].pk), object_repr="Private financial history", action_flag=CHANGE,
         )
         self.assertNotContains(self.client.get(reverse("admin:index")), "Private financial history")
-        self.client.force_login(self.owner)
+        force_verified_login(self.client, self.owner)
         page = self.client.get(reverse("dashboard"))
         for label in ("Private budget", "Private purchase", "Private goal"):
             self.assertContains(page, label)
@@ -343,7 +344,7 @@ class AdministratorPrivacyTests(TestCase):
         profile = self.owner.student_profile
         profile.university_email = "student@university.example"
         profile.save(update_fields=["university_email"])
-        self.client.force_login(self.root)
+        force_verified_login(self.client, self.root)
         url = reverse("admin:auth_user_change", args=[self.owner.pk])
         page = self.client.get(url)
         self.assertContains(page, "p***@example.test")
@@ -355,7 +356,7 @@ class AdministratorPrivacyTests(TestCase):
         self.assertNotContains(page, self.owner.email)
         self.assertNotContains(page, profile.university_email)
         self.assertNotIn("email", page.context["adminform"].form.fields)
-        self.client.force_login(self.admin)
+        force_verified_login(self.client, self.admin)
         page = self.client.get(url, {"show_email": "1"})
         self.assertNotContains(page, self.owner.email)
         self.assertNotContains(page, "Show full email")

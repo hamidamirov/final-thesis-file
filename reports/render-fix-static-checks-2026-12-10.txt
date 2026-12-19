@@ -1,0 +1,6 @@
+Local production-style WhiteNoise and manifest check. Not a live Render test.
+core/student-finance-logo.jpg: HTTP 200
+core/responsive.css: HTTP 200
+core/transaction_type.js: HTTP 200
+core/transaction_category.js: HTTP 200
+admin/css/base.css: HTTP 200

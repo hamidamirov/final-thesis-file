@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from apps.core.date_fields import PastOrTodayDatesMixin
+from apps.core.numeric_fields import MoneyField
 from apps.core.ui_text import translate_ui, ui_lazy
 
 from .models import Budget, SavingsGoal, StudentProfile, Transaction
@@ -112,12 +113,7 @@ class SavingsGoalForm(forms.ModelForm):
 
 
 class GoalContributionForm(forms.Form):
-    amount = forms.DecimalField(
-        min_value=Decimal("0.01"),
-        max_digits=12,
-        decimal_places=2,
-        widget=forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
-    )
+    amount = MoneyField(min_value=Decimal("0.01"))
 
 
 class TransactionForm(PastOrTodayDatesMixin, forms.ModelForm):

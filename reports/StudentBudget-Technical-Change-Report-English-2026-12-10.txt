@@ -1,0 +1,854 @@
+STUDENTBUDGET — TECHNICAL CHANGE REPORT SINCE PRE-DEFENSE
+
+Review date: 10 December 2026
+Current committed revision: 8e7e89f
+Comparison baseline: 4d5c4a5 — Improve savings plans, challenges, exports and account recovery
+
+SCOPE AND EVIDENCE
+
+This report is based on the source code, Git differences, migrations and saved test output reviewed on 10 December 2026. No code or database records were modified, and no tests or migrations were executed during that review. This text file is a copy of the technical analysis, not a new test execution.
+
+Three states must be distinguished:
+
+1. Committed implementation: financial encryption, transaction hierarchy, legal pages and consent, additional content, responsive improvements, challenge reset and profile/admin changes.
+2. Local, uncommitted implementation: PostgreSQL/Render configuration, WhiteNoise integration, deployment scripts and five deployment tests.
+3. Production deployment: the latest implementation has not been verified as successfully running on Render. A GitHub push is not evidence of a successful production deployment.
+
+Some existing reports describe earlier intermediate states. Where they conflict with the current source, this report uses the implementation at the reviewed revision.
+
+
+1. FINANCIAL DATA ENCRYPTION
+
+1.1 Algorithm and storage format
+
+StudentBudget implements application-level authenticated encryption using AES-256-GCM through cryptography.hazmat.primitives.ciphers.aead.AESGCM.
+
+The implementation uses:
+- A 256-bit symmetric key.
+- A fresh 12-byte random nonce for every encryption operation.
+- GCM authentication to detect ciphertext modification.
+- UTF-8 encoding for plaintext values.
+- Additional authenticated data identifying the database table and column.
+
+Encrypted values use this versioned envelope:
+
+sb1.<key identifier>.<URL-safe Base64 nonce and ciphertext/tag>
+
+The key identifier is the first 16 hexadecimal characters of the SHA-256 digest of the key. It identifies the required key; it does not contain the key itself.
+
+The authenticated context has the form:
+
+finance_transaction.amount
+
+This binds ciphertext to a particular column. It does not bind ciphertext to an individual row or user.
+
+Primary implementation files:
+- apps/finance/encryption.py
+- apps/finance/encrypted_fields.py
+
+1.2 Encrypted database fields
+
+Transaction:
+- amount
+- note
+
+Budget:
+- amount
+
+SavingsGoal:
+- name
+- target_amount
+- saved_amount
+- custom_plan_amount
+
+There are seven protected fields across three existing models.
+
+custom_plan_amount remains in the database for compatibility, although its input was previously removed from the user interface.
+
+Custom Django fields retain decimal or character validation while storing ciphertext in database TEXT columns:
+- EncryptedDecimalField
+- EncryptedCharField
+
+1.3 Data that remains readable
+
+Encryption does not cover every database field. Readable information includes:
+- Transaction dates and types.
+- Categories and subcategories.
+- Account identifiers and relationships.
+- University and other profile information.
+- Security and administrative metadata.
+
+Email masking in the admin interface is a presentation restriction; it does not encrypt email addresses in storage.
+
+1.4 Calculations and searches
+
+Encrypted amounts cannot be meaningfully summed as ciphertext. Financial calculations therefore:
+1. Select records belonging to the authenticated user.
+2. Decrypt protected fields through the Django field implementation.
+3. Calculate totals using Python Decimal.
+
+Transaction-note searching also operates on decrypted, owner-scoped records. Category grouping uses the canonical category hierarchy.
+
+Encrypted-field SQL lookups are rejected except for isnull. Expression-based updates to encrypted values are also restricted.
+
+Limitation: loading and calculating records in application memory introduces additional processing and memory costs. Large-dataset performance has not been established by load testing.
+
+1.5 Key management
+
+The application reads keys from environment configuration:
+- FINANCIAL_ENCRYPTION_KEY
+- FINANCIAL_ENCRYPTION_PREVIOUS_KEYS
+
+The active key must decode to exactly 32 bytes. It is independent of DJANGO_SECRET_KEY.
+
+New encryption uses the active key. Decryption can use the active or configured previous keys. System check finance.E001 reports missing or invalid key configuration. Actual secret values are excluded from this report.
+
+Two management commands were added:
+
+python manage.py verify_financial_encryption
+python manage.py rotate_financial_encryption --confirm
+
+The rotation command requires explicit confirmation, but does not independently verify that a backup exists.
+
+1.6 Error handling and protection boundaries
+
+Unreadable or tampered financial ciphertext produces a generic HTTP 503 response through FinancialDataProtectionMiddleware.
+
+This implementation is not end-to-end encryption. The server decrypts records to display reports and perform calculations. An operator with both database access and the keys can decrypt the data.
+
+No KMS, HSM, per-user encryption keys or automatic key-rotation schedule has been implemented.
+
+1.7 Verification status
+
+Saved tests cover:
+- Encryption/decryption round trips.
+- Different ciphertext for repeated encryption.
+- Tampering and wrong-context rejection.
+- Missing and incorrect keys.
+- Previous-key compatibility.
+- Absence of plaintext in protected database columns.
+- Reversible migration of existing data.
+
+An encrypted local MySQL backup was previously recorded, with in-memory decryption verification. A complete restore into a separate MySQL recovery database and a production recovery exercise were not completed.
+
+
+2. DATABASE CHANGES AND MIGRATIONS
+
+Four migrations were introduced after the selected baseline:
+
+0023_encrypted_financial_fields
+- Converts seven existing fields to encrypted storage.
+- Encrypts existing values.
+- Changes savings-goal ordering.
+
+0024_category_hierarchy_and_agreement
+- Adds transaction subcategories.
+- Adds registration-consent metadata.
+
+0025_exact_decimal_validation
+- Replaces floating-point minimum values with exact Decimal("0.01") validators.
+
+0026_final_defense_content
+- Adds two saving challenges and four financial tips without replacing existing content.
+
+2.1 New fields
+
+Transaction:
+- subcategory: optional character field, maximum 100 characters.
+
+PendingRegistration:
+- terms_accepted_at
+- terms_version
+
+StudentProfile:
+- terms_accepted_at
+- terms_version
+
+No new database tables were introduced by these four migrations. The university catalogue is stored as a project JSON file, not as a new database table.
+
+2.2 Migration behaviour
+
+Migration 0023 validates the encryption key before conversion, converts existing plaintext values to ciphertext, checks already encrypted values before retaining them and includes a reverse decryption function. Savings goals are ordered by target_date and then primary key.
+
+Migration 0026 checks for existing content titles before insertion. Its reverse operation intentionally leaves content in place, avoiding deletion of subsequently edited administrative content.
+
+2.3 Verification and limitations
+
+Previous execution records report successful local MySQL migration checks. Saved automated suites also exercise migrations on isolated test databases.
+
+Limitations:
+- Production application of these migrations is not verified.
+- A successful SQLite migration test does not prove that every MySQL operational failure can be rolled back.
+- MySQL schema changes are not fully transactional.
+- Rolling back application code alone is insufficient after converting financial columns to encrypted storage.
+
+
+3. AUTHENTICATION, SECURITY AND ADMINISTRATOR PERMISSIONS
+
+3.1 Existing authentication retained
+
+The following mechanisms already existed at the selected pre-defense baseline and remain in use:
+- Django password hashing and password validation.
+- Email verification during registration.
+- Email-code verification for normal user login.
+- Verified email-change and account-deletion workflows.
+- Student verification followed by administrator review.
+- Password-reset links.
+- Django sessions and CSRF protection.
+- Django Axes login-attempt protection.
+
+These should be described as retained security mechanisms rather than entirely new final-defense features.
+
+Passwords and verification codes use hashing mechanisms; they are not stored using the reversible financial encryption system.
+
+3.2 Verification codes
+
+The existing account-verification implementation uses six-digit codes, two-minute expiry, browser-session and account-state binding, attempt limits, temporary blocking and hashed verification values.
+
+Registration and other account-verification flows have separate attempt-handling logic. Their exact limits should not be presented as one universal setting.
+
+3.3 Post-baseline security improvements
+
+New or strengthened controls include:
+- Financial encryption and safe ciphertext-error handling.
+- Production HTTPS redirection by default when DEBUG=False.
+- Secure session and CSRF cookies when DEBUG=False.
+- Optional trusted-proxy HTTPS handling.
+- Sensitive financial POST parameters marked for Django error reporting.
+- Server-enforced read-only personal fields in the administrator interface.
+
+3.4 Administrator access
+
+Private financial models remain unavailable through Django admin:
+- Transactions.
+- Budgets.
+- Savings goals.
+- Individual challenge participation records.
+
+The source and tests enforce the absence of these financial administration pages, including direct URL access. This restriction predates the selected baseline and has been preserved.
+
+3.5 New personal-data restrictions
+
+For existing users, even the superuser's normal user-change form now treats the following as read-only:
+- Username.
+- First name and last name.
+- Email address.
+- Last-login and registration dates.
+
+The profile inline also makes the university and profile picture read-only and disallows adding or editing that inline.
+
+Tests include forged POST requests to confirm that these restrictions are enforced on the server.
+
+3.6 Email masking
+
+Administrator-facing email values remain partially masked, for example:
+
+a***@example.com
+
+The domain remains visible. Existing tests verify that raw personal and university emails are not exposed through the relevant admin pages.
+
+3.7 Password reset permission
+
+The superuser's ability to reset a user's password remains enabled, following the final user decision.
+
+Ordinary administrators retain their existing restrictions. It would be inaccurate to state that all administrators have been prohibited from changing passwords.
+
+Normal application login email verification must not be described as MFA for Django admin: the review found no corresponding email-code requirement added to the standard administrator login.
+
+
+4. NEW AND UPDATED FEATURES
+
+4.1 New post-baseline functionality
+
+- Encrypted financial storage.
+- Application-level calculations compatible with encrypted amounts.
+- Transaction subcategories.
+- Income/expense radio-style selection with a native-select fallback.
+- Public Privacy Policy and Terms and Conditions pages.
+- Mandatory registration agreement and version recording.
+- Additional saving challenges and financial tips.
+- User-controlled reset of all personal challenge participation.
+- Searchable university selection.
+- Stronger administrator restrictions on personal-data editing.
+- HTML verification-code emails.
+- Shared mobile-responsive adjustments.
+
+4.2 Updated existing functionality
+
+Financial dashboards, budgets, reports and transaction searches now work with decrypted values while maintaining user ownership restrictions.
+
+Excel and CSV exports now include category/subcategory information.
+
+The admin light theme was corrected so sidebar and table backgrounds follow the site's selected theme rather than an independent Django theme preference.
+
+4.3 Features already present before this comparison
+
+The following should not be presented as newly introduced after 4d5c4a5:
+- Daily, weekly and monthly savings plans.
+- Automatic savings recommendations.
+- Removal of the optional personal plan-amount input.
+- Date-range financial reports.
+- Signed Excel values and summary formulas.
+- Softer green Excel formatting.
+- Username restrictions for new registrations.
+- The author/university footer credit.
+- Local-development password-reset origin handling.
+
+Their calculations and security were retained and included in regression testing.
+
+
+5. TRANSACTION CATEGORIES AND SUBCATEGORIES
+
+5.1 Canonical expense hierarchy
+
+Food:
+- Groceries
+- Restaurants
+- Fast Food
+- Coffee
+
+Transportation:
+- Public Transport
+- Fuel
+- Taxi
+- Car Maintenance
+
+Education:
+- Tuition Fees
+- Books
+- Online Courses
+- Stationery
+
+Housing:
+- Rent
+- Electricity
+- Water
+- Internet
+
+Entertainment:
+- Cinema
+- Gaming
+- Subscriptions
+- Events
+
+Health:
+- Medicine
+- Doctor
+- Gym
+
+Shopping:
+- Clothes
+- Electronics
+- Personal Care
+
+5.2 Income hierarchy
+
+Main category: Income
+Subcategories:
+- Salary
+- Scholarship
+- Family Support
+- Freelance
+- Part-time Job
+- Other Income
+- Gifts
+
+Primary implementation: apps/finance/categories.py
+
+5.3 Validation and compatibility
+
+Available categories depend on transaction type. Subcategories are optional. The server validates that a selected subcategory belongs to the selected parent.
+
+Custom categories remain supported. Existing legacy category strings are retained. Recognized aliases are mapped to canonical parents for reporting and budget matching.
+
+Examples include Transport to Transportation, Utilities to Housing and recognized food aliases.
+
+Parent-category budgets include matching legacy and new child-category transactions. Searches include subcategories and translated category labels.
+
+
+6. PRIVACY POLICY, TERMS AND CONDITIONS AND CONSENT
+
+6.1 New public pages
+
+The following routes were added:
+
+/privacy/
+/terms/
+
+They are available without signing in and have links from relevant public and authenticated pages.
+
+The legal text covers:
+- Account and financial information.
+- Optional profile and student-verification information.
+- Encryption and its limitations.
+- Hosting, database and email-service involvement.
+- Necessary session and CSRF cookies.
+- Account deletion and exports.
+- The academic nature of the project.
+- The absence of banking/payment functionality.
+- Student-offer eligibility.
+
+6.2 Registration agreement
+
+Registration now requires a checked agreement field. The implementation records:
+- terms_accepted_at
+- terms_version
+
+The current version is 2026-12-10.
+
+Agreement metadata is stored with pending registration and transferred to the profile after successful verification.
+
+Existing users are not assigned fabricated historical agreement timestamps.
+
+6.3 Important limitations
+
+These pages and fields do not establish legal compliance by themselves.
+
+- No professional legal review is recorded.
+- No automatic, time-based retention/purge system was added.
+- No general re-consent workflow for existing users is implemented.
+- Terms acceptance should not be described as consent for every possible processing purpose.
+- The implementation adds no optional advertising or analytics-cookie system.
+
+The Privacy Policy explicitly explains that server operators with the keys can technically decrypt financial records.
+
+
+7. SAVING CHALLENGES AND FINANCIAL TIPS
+
+7.1 New challenges
+
+Migration 0026 adds:
+
+Track one small purchase each day
+- Seven days, daily tasks.
+
+Weekly transport savings review
+- 28 days, weekly tasks.
+
+7.2 New financial tips
+
+1. Plan for irregular student expenses.
+2. Compare the full subscription cost.
+3. Build a small emergency cushion.
+4. Check prices before student discounts.
+
+Existing challenges and tips are preserved.
+
+7.3 Challenge reset
+
+A new owner-scoped reset action removes the current user's challenge enrolments and associated task history.
+
+- GET displays confirmation.
+- Deletion requires POST with confirmation.
+- Login and CSRF protections apply.
+- Other users' challenge records are unaffected.
+- Cards return to their initial Start challenge state.
+- Other financial records are retained.
+
+The old per-challenge restart URL redirects to the reset confirmation route rather than resetting data through GET.
+
+7.4 Progress calculation
+
+Existing task-based progress remains:
+
+Progress (%) = round(completed tasks / total tasks x 100)
+
+Displayed progress is capped at 100%.
+
+Task availability is date-based:
+
+Daily task date = start date + (position - 1) days
+Weekly task date = start date + 7 x (position - 1) days
+
+Future tasks cannot be completed early. These remain behavioural tracking features; they do not automatically transfer money or establish actual savings.
+
+
+8. MOBILE RESPONSIVENESS AND TRANSLATIONS
+
+8.1 Responsive improvements
+
+A shared responsive stylesheet was added across relevant public, authentication, dashboard and administrator templates.
+
+It addresses:
+- Horizontal overflow.
+- Narrow-screen form layouts.
+- Oversized transaction-filter controls.
+- Table scrolling.
+- Card stacking.
+- Button wrapping and touch-target sizes.
+- Long text and legal links.
+- Input sizing on small screens.
+- Anchor positioning beneath the header.
+
+8.2 Theme handling
+
+Light and dark modes remain supported.
+
+The admin theme now follows the site's selected theme. The light-theme sidebar/background issue was corrected without removing dark mode.
+
+8.3 Four-language support
+
+The implementation supports English, Azerbaijani, Lithuanian and Ukrainian.
+
+New translations cover categories, legal text, content, university controls, validation messages and updated profile/admin text.
+
+University names remain catalogue proper names rather than being translated.
+
+8.4 Verification limits
+
+Recorded checks include:
+- Four-language and light/dark template tests.
+- A 375-pixel browser viewport check across four languages, two themes and two profile/admin pages: 16 combinations, with no horizontal overflow reported.
+- Keyboard and mouse university selection.
+- Visual checks of selected desktop and mobile layouts.
+
+These are browser-based checks. They do not establish complete compatibility with physical Android/iOS devices, native file pickers, mobile keyboards or all screen sizes.
+
+A native-language linguistic audit of the entire website has not been completed.
+
+
+9. MY PROFILE CHANGES
+
+9.1 Searchable university catalogue
+
+University input is now backed by a local catalogue containing 10,193 names.
+
+- Typing filters matching names.
+- Arrow keys and Enter support selection.
+- A normal select control remains when JavaScript is unavailable.
+- The server rejects unrecognized new university values.
+- Vilnius Tech and VGTU resolve to Vilnius Gediminas Technical University.
+- An unchanged legacy university value can be preserved.
+
+The catalogue comes from the MIT-licensed Hipo university dataset:
+https://github.com/Hipo/university-domains-list
+
+It is a community-maintained snapshot, not a guarantee of complete or current worldwide coverage. Names exceeding the existing 180-character database limit were excluded.
+
+Selecting a university does not grant student status. Email verification and administrator approval remain required.
+
+9.2 Layout and controls
+
+- Profile details and password controls were reorganized.
+- Student-status and deletion panels use responsive layouts.
+- Photo-selection text was localized independently of the browser's native language.
+- Existing photo preview/removal functionality was retained.
+- Colors and theme support were preserved.
+
+9.3 Final password-section state
+
+The duplicate Password requirements disclosure was removed in commit 8e7e89f.
+
+The profile retains:
+- Password-strength feedback.
+- The visible composition checklist.
+- Password visibility controls.
+- Confirmation input.
+- Server-side password validation.
+
+This final state supersedes an earlier report describing the expandable requirements section as present.
+
+
+10. AUTOMATED TESTING RESULTS
+
+10.1 Evidence and execution scope
+
+The review inspected saved results; it did not rerun tests.
+
+Recorded run: Initial final-defense suite
+Environment: SQLite in memory
+Total: 72
+Passed: 72
+Failures/errors: 0
+Skipped: 0
+Duration: 66.616 seconds
+
+Recorded run: Deployment compatibility suite
+Environment: SQLite in memory
+Total: 77
+Passed: 77
+Failures/errors: 0
+Skipped: 0
+Duration: 92.037 seconds
+
+Recorded run: Deployment compatibility suite
+Environment: Disposable local PostgreSQL
+Total: 77
+Passed: 77
+Failures/errors: 0
+Skipped: 0
+Duration: 93.759 seconds
+
+Recorded run: Latest full local suite
+Environment: SQLite in memory
+Total: 85
+Passed: 85
+Failures/errors: 0
+Skipped: 0
+Duration: 88.745 seconds
+
+Latest full output:
+reports/profile-university-tests-2026-12-10.txt
+
+10.2 Test coverage in the reviewed working tree
+
+Login security: 4 tests — passed.
+Registration verification: 5 tests — passed.
+Account deletion: 2 tests — passed.
+Existing transaction categories: 2 tests — passed.
+Encryption behaviour: 6 tests — passed.
+Encryption migration: 1 test — passed.
+Final-defense features: 11 tests — passed.
+Savings plans, challenges, recovery and related regression tests: 24 tests — passed.
+University catalogue: 4 tests — passed.
+Profile privacy and admin restrictions: 4 tests — passed.
+Workbook generation: 1 test — passed.
+Report date ranges: 4 tests — passed.
+Student-status workflows: 6 tests — passed.
+Administrator privacy: 5 tests — passed.
+Verification-email rendering: 1 test — passed.
+Deployment settings: 3 tests — passed; uncommitted tests.
+Deployment preference handling: 2 tests — passed; uncommitted tests.
+
+Total: 85 test methods.
+
+10.3 Important qualification
+
+The 85-test result belongs to the local working tree, which includes five uncommitted deployment tests and uncommitted deployment configuration.
+
+The committed revision contains 80 test methods. This report does not claim that a separate, clean-checkout 80-test run was performed.
+
+The final password-text removal occurred after the latest full 85-test run. It received:
+- Four-language rendering checks.
+- Checks that password-strength and confirmation controls remained.
+- An accessibility help-reference check.
+- Django System Check.
+
+A full-suite rerun after that final template-only edit is not recorded.
+
+10.4 Testing environment
+
+Recorded environments include:
+- Windows and PowerShell.
+- Python 3.12.7.
+- Django 5.2.18.
+- SQLite in-memory test databases.
+- A disposable local PostgreSQL 17.10 instance for the 77-test compatibility run.
+
+The full MySQL suite was previously blocked by permission to create the test database. Therefore, full MySQL test-suite success must not be claimed.
+
+10.5 Savings and workbook calculations covered
+
+Savings recommendations use:
+
+Remaining amount = max(0, target amount - saved amount)
+
+Recommended contribution = remaining amount / remaining periods
+
+Recommendations are rounded upward to the nearest cent. Remaining periods depend on the date and selected daily/weekly/monthly frequency; adding money does not itself reduce the number of remaining periods.
+
+Existing Excel formulas remain:
+
+=SUMIF(D7:Dn,">0",D7:Dn)
+=SUMIF(D7:Dn,"<0",D7:Dn)
+=SUM(D2:D3)
+
+Here n represents the last transaction row in the exported worksheet.
+
+Income rows are positive and expense rows negative. Cached formula results are supplied for the exported snapshot.
+
+10.6 Historical test-count discrepancy
+
+The selected baseline commit contains 49 test methods, while a saved report labelled 26 November records 53 tests. These represent different source snapshots and should not be treated as identical without qualification.
+
+For thesis reporting, cite the revision and the corresponding saved execution output rather than combining historical totals.
+
+
+11. DEPLOYMENT CONFIGURATION AND LIMITATIONS
+
+11.1 Committed configuration
+
+The committed version includes:
+- MySQL configuration through DB_* environment variables.
+- Financial-encryption key configuration.
+- Production HTTPS/cookie controls.
+- Optional trusted-proxy handling.
+- The cryptography dependency.
+
+11.2 Local deployment work not yet committed
+
+The working tree additionally contains:
+- DATABASE_URL parsing for PostgreSQL.
+- Local MySQL fallback when DATABASE_URL is absent.
+- PostgreSQL connection health checks and connection reuse.
+- PostgreSQL sslmode=require in production.
+- Render hostname handling.
+- WhiteNoise middleware.
+- Compressed manifest static-file storage in production.
+- An absolute /static/ URL.
+- Gunicorn, Psycopg and WhiteNoise requirements.
+- build.sh and start.sh.
+
+build.sh installs dependencies, runs system checks and collects static assets.
+
+start.sh checks migration state before starting Gunicorn.
+
+Neither script automatically applies database migrations.
+
+The working-tree settings also contain a specific ngrok trusted CSRF origin. This is environment-specific configuration, not a general production configuration.
+
+11.3 Verified locally
+
+Recorded deployment checks include:
+- The 77-test PostgreSQL run.
+- Configuration parsing tests.
+- Language/theme preference and CSRF tests.
+- Local WhiteNoise/static-manifest checks returning HTTP 200 for selected assets.
+- Shell syntax checks for the scripts.
+
+11.4 Not verified or incomplete
+
+- Successful deployment of the latest version to Render.
+- Application of encryption migrations to the production database.
+- Production financial-encryption key provisioning and recovery.
+- Production backup and restore readiness.
+- Linux/Gunicorn end-to-end execution of the proposed scripts.
+- Production SMTP delivery and password-reset links.
+- Complete phone-based production acceptance testing.
+- Persistent production storage and serving of uploaded profile pictures.
+
+The current media configuration uses filesystem storage. The Django media-serving URL is added only in development mode; a durable production media-storage solution is not demonstrated.
+
+The latest public website must not be described as equivalent to the local application until deployment and production acceptance tests succeed.
+
+
+12. MODIFIED AND NEWLY CREATED FILES
+
+Against 4d5c4a5, the committed difference contains 44 added files and 38 modified files, including documentation and test evidence.
+
+12.1 New application and data files
+
+apps/core/final_defense_ui_text.py
+apps/core/legal.py
+apps/core/static/core/responsive.css
+apps/core/static/core/transaction_type.css
+apps/core/static/core/transaction_type.js
+apps/core/static/core/university_select.css
+apps/core/static/core/university_select.js
+apps/core/test_emailing.py
+
+apps/finance/calculations.py
+apps/finance/categories.py
+apps/finance/checks.py
+apps/finance/encrypted_fields.py
+apps/finance/encryption.py
+apps/finance/universities.py
+apps/finance/data/README.txt
+apps/finance/data/UNIVERSITIES-LICENSE.txt
+apps/finance/data/universities.json
+apps/finance/management/__init__.py
+apps/finance/management/commands/__init__.py
+apps/finance/management/commands/rotate_financial_encryption.py
+apps/finance/management/commands/verify_financial_encryption.py
+apps/finance/migrations/0023_encrypted_financial_fields.py
+apps/finance/migrations/0024_category_hierarchy_and_agreement.py
+apps/finance/migrations/0025_exact_decimal_validation.py
+apps/finance/migrations/0026_final_defense_content.py
+apps/finance/test_encryption.py
+apps/finance/test_final_defense.py
+apps/finance/test_profile_universities.py
+
+12.2 New templates
+
+templates/core/legal.html
+templates/emails/verification_code.html
+templates/finance/challenges_confirm_reset.html
+templates/includes/legal_links.html
+templates/includes/transaction_type.html
+
+12.3 Modified application and configuration files
+
+.env.example
+README.md
+requirements.txt
+config/settings.py
+config/urls.py
+
+apps/core/emailing.py
+apps/core/middleware.py
+apps/core/static/core/transaction_category.js
+apps/core/tests.py
+apps/core/thesis_ui_text.py
+apps/core/ui_text.py
+
+apps/finance/account_verification.py
+apps/finance/admin.py
+apps/finance/apps.py
+apps/finance/challenges.py
+apps/finance/forms.py
+apps/finance/models.py
+apps/finance/report_export.py
+apps/finance/test_predefense.py
+apps/finance/tests.py
+apps/finance/views.py
+
+12.4 Modified templates
+
+templates/admin/base_site.html
+templates/admin/login.html
+templates/core/home.html
+templates/finance/dashboard.html
+templates/finance/student_verification.html
+templates/finance/transaction_action.html
+templates/finance/transaction_form.html
+templates/includes/transaction_category.html
+templates/registration/login.html
+templates/registration/password_reset_complete.html
+templates/registration/password_reset_confirm.html
+templates/registration/password_reset_done.html
+templates/registration/password_reset_form.html
+templates/registration/signup.html
+templates/registration/signup_verify.html
+
+12.5 Added reports and previews
+
+reports/final-defense-2026-12-10.txt
+reports/final-defense-test-output-2026-12-10.txt
+reports/financial-encryption-operations-2026-12-10.txt
+reports/profile-university-changes-2026-12-10.txt
+reports/profile-university-tests-2026-12-10.txt
+reports/testing-results-2026-11-26.txt
+reports/verification-email-tests-2026-12-10.txt
+reports/previews/verification-email-az.html
+reports/previews/verification-email-en.html
+reports/previews/verification-email-lt.html
+reports/previews/verification-email-uk.html
+
+Two existing reports were also modified:
+
+reports/ChatGPT-handoff-2026-11-26.txt
+reports/pre-defense-final-2026-11-26.txt
+
+12.6 Additional uncommitted working-tree files
+
+The deployment work adds:
+
+apps/core/test_deployment.py
+build.sh
+start.sh
+
+It also changes .env.example, config/settings.py and requirements.txt beyond their committed versions.
+
+Additional local reports:
+
+reports/ChatGPT-ucun-bugunku-deyisiklikler-2026-12-10.txt
+reports/render-fix-postgresql-tests-2026-12-10.txt
+reports/render-fix-sqlite-tests-2026-12-10.txt
+reports/render-fix-static-checks-2026-12-10.txt
+
+Untitled-1.sql is an unrelated untracked file. It was not inspected or treated as part of these implementation changes.
+
+
+THESIS-READY STATUS STATEMENT
+
+The final-defense functionality is implemented and supported by local automated and browser-based verification. Production deployment, recovery readiness, physical-device compatibility and complete linguistic/legal review remain separate acceptance activities and must not be reported as completed.

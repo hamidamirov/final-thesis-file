@@ -39,5 +39,10 @@ class EncryptedStorage:
 class EncryptedDecimalField(EncryptedStorage, models.DecimalField):
     """Decimal validation/forms with authenticated encrypted TEXT storage."""
 
+    def formfield(self, **kwargs):
+        from apps.core.numeric_fields import MoneyField
+        kwargs.setdefault("form_class", MoneyField)
+        return super().formfield(**kwargs)
+
 class EncryptedCharField(EncryptedStorage, models.CharField):
     """Bounded text validation/forms with authenticated encrypted TEXT storage."""

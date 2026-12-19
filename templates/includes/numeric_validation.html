@@ -1,0 +1,5 @@
+{% load static ui %}
+{% numeric_validation_messages as numeric_messages %}
+{{ numeric_messages|json_script:"numeric-validation-messages" }}
+<link rel="stylesheet" href="{% static 'core/numeric_validation.css' %}">
+<script src="{% static 'core/numeric_validation.js' %}"></script>

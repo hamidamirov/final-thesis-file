@@ -259,8 +259,8 @@
         </div>
         <div class="budget-preview-content">
           <div class="budget-inputs">
-            <label>{% tr "Monthly income" %} (€)<input type="number" min="0" step="0.01" value="850" inputmode="decimal" data-income></label>
-            <label>{% tr "Monthly expenses" %} (€)<input type="number" min="0" step="0.01" value="400" inputmode="decimal" data-expenses></label>
+            <label>{% tr "Monthly income" %} (€)<input type="text" data-money-input maxlength="11" pattern="[0-9]{1,8}([.,][0-9]{1,2})?" value="850" inputmode="decimal" data-income></label>
+            <label>{% tr "Monthly expenses" %} (€)<input type="text" data-money-input maxlength="11" pattern="[0-9]{1,8}([.,][0-9]{1,2})?" value="400" inputmode="decimal" data-expenses></label>
             <div class="budget-result" aria-live="polite">
               <span>{% tr "Estimated money left" %}</span>
               <strong data-balance>€450.00</strong>
@@ -278,6 +278,7 @@
             </div>
           </div>
         </div>
+        <p class="budget-preview-note">{% tr "Up to 8 whole digits and 2 decimal places keep amounts readable and help prevent entry mistakes." %}</p>
         <p class="budget-preview-note">{% tr "This quick estimate stays in your browser and is not saved." %}</p>
       </div>
     </section>
@@ -323,8 +324,8 @@
       });
 
       const updateBudget = () => {
-        const income = Math.max(0, Number(incomeInput.value) || 0);
-        const expenses = Math.max(0, Number(expensesInput.value) || 0);
+        const income = Math.max(0, Number(incomeInput.value.replace(",", ".")) || 0);
+        const expenses = Math.max(0, Number(expensesInput.value.replace(",", ".")) || 0);
         const remaining = income - expenses;
         const spentShare = income > 0 ? Math.min(expenses / income, 1) : (expenses > 0 ? 1 : 0);
         const overBudget = remaining < 0;
@@ -333,6 +334,7 @@
         balanceOutput.textContent = `${remaining < 0 ? '−' : ''}€${money.format(Math.abs(remaining))}`;
         donutBalance.textContent = `${remaining < 0 ? '−' : ''}€${money.format(Math.abs(remaining))}`;
         balanceOutput.classList.toggle('is-negative', overBudget);
+        balanceOutput.classList.toggle('is-large', Math.abs(remaining) >= 1000000);
         donut.classList.toggle('is-over-budget', overBudget);
         donut.classList.toggle('is-empty', noActivity);
         donut.style.setProperty('--spent-share', `${spentShare * 100}%`);
@@ -353,5 +355,6 @@
     })();
   </script>
 {% include "includes/legal_links.html" %}
+{% include "includes/numeric_validation.html" %}
 </body>
 </html>

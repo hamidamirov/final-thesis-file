@@ -80,3 +80,15 @@ def admin_sections(app_list):
 def password_help_text():
     from apps.core.password_validation import localized_password_help
     return localized_password_help()
+
+
+@register.simple_tag(takes_context=True)
+def numeric_validation_messages(context):
+    language = context.get("site_language", "en")
+    keys = {
+        "moneyLimit": "Maximum amount: 99,999,999.99 EUR",
+        "moneyFormat": "Use digits only",
+        "integerFormat": "Enter a whole number using digits only.",
+        "integerLimit": "Maximum allowed value: {limit}.",
+    }
+    return {key: translate_ui(value, language) for key, value in keys.items()}

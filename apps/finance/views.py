@@ -10,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.hashers import check_password, make_password
 from apps.core.emailing import send_transactional_mail
+from apps.core.numeric_fields import MAX_MONEY, MONEY_LIMIT
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import FileResponse, HttpResponse
@@ -326,13 +327,13 @@ def dashboard(request):
             with transaction.atomic():
                 goal = SavingsGoal.objects.select_for_update().get(pk=goal.pk, user=request.user)
                 updated_amount = goal.saved_amount + contribution_form.cleaned_data["amount"]
-                if updated_amount > Decimal("9999999999.99"):
-                    contribution_form.add_error("amount", localize_ui("The saved total exceeds the supported amount."))
+                if updated_amount > MAX_MONEY:
+                    contribution_form.add_error("amount", localize_ui(MONEY_LIMIT))
                 else:
                     goal.saved_amount = updated_amount
                     goal.save(update_fields=["saved_amount"])
             if contribution_form.errors:
-                messages.error(request, localize_ui("The saved total exceeds the supported amount."))
+                messages.error(request, localize_ui(MONEY_LIMIT))
                 return redirect("/dashboard/#savings-goals")
             messages.success(
                 request,

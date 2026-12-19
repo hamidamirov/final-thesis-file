@@ -210,6 +210,7 @@
 
 {% block extrabody %}
   {{ block.super }}
+  {% include "includes/numeric_validation.html" %}
   <script src="{% static 'core/admin_date_limits.js' %}"></script>
   <script>
     document.body.dataset.theme = "{{ site_theme }}";

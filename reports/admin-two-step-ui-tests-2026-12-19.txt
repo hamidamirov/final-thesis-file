@@ -1,0 +1,136 @@
+Isolated SQLite in-memory; external network and non-test DB connections blocked; synthetic secrets and in-memory email.
+Found 47 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, axes, contenttypes, core, finance, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying axes.0001_initial... OK
+  Applying axes.0002_auto_20151217_2044... OK
+  Applying axes.0003_auto_20160322_0929... OK
+  Applying axes.0004_auto_20181024_1538... OK
+  Applying axes.0005_remove_accessattempt_trusted... OK
+  Applying axes.0006_remove_accesslog_trusted... OK
+  Applying axes.0007_alter_accessattempt_unique_together... OK
+  Applying axes.0008_accessfailurelog... OK
+  Applying axes.0009_add_session_hash... OK
+  Applying axes.0010_accessattemptexpiration... OK
+  Applying core.0001_initial... OK
+  Applying core.0002_admin_privacy... OK
+  Applying finance.0001_initial... OK
+  Applying finance.0002_budget... OK
+  Applying finance.0003_savingsgoal... OK
+  Applying finance.0004_financialtip... OK
+  Applying finance.0005_seed_financial_tips... OK
+  Applying finance.0006_savingchallenge_userchallenge... OK
+  Applying finance.0007_seed_saving_challenges... OK
+  Applying finance.0008_studentoffer... OK
+  Applying finance.0009_studentprofile... OK
+  Applying finance.0010_pending_registration... OK
+  Applying finance.0011_registration_lockout... OK
+  Applying finance.0012_registration_resends... OK
+  Applying finance.0013_account_security... OK
+  Applying finance.0014_hide_reviewed_request... OK
+  Applying finance.0015_student_verification... OK
+  Applying finance.0016_admin_privacy... OK
+  Applying finance.0017_platform_administrator_role... OK
+  Applying finance.0018_reconcile_approved_student_profiles... OK
+  Applying finance.0019_savingchallenge_task_frequency_and_more... OK
+  Applying finance.0020_preserve_challenge_progress... OK
+  Applying finance.0021_weekly_seed_challenge... OK
+  Applying finance.0022_alter_savingsgoal_plan_frequency... OK
+  Applying finance.0023_encrypted_financial_fields... OK
+  Applying finance.0024_category_hierarchy_and_agreement... OK
+  Applying finance.0025_exact_decimal_validation... OK
+  Applying finance.0026_final_defense_content... OK
+  Applying finance.0027_admin_verification_purpose... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_account_email_change_invalidates_pending_code_and_resend (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_account_email_change_invalidates_pending_code_and_resend) ... ok
+test_account_password_change_invalidates_pending_flow (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_account_password_change_invalidates_pending_flow) ... ok
+test_admin_code_cannot_be_substituted_with_regular_login_code (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_admin_code_cannot_be_substituted_with_regular_login_code) ... ok
+test_admin_email_subject_is_localized_in_all_four_languages (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_admin_email_subject_is_localized_in_all_four_languages) ... ok
+test_authenticated_logout_clears_verified_mark (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_authenticated_logout_clears_verified_mark) ... ok
+test_consumed_code_cannot_authenticate_a_new_session (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_consumed_code_cannot_authenticate_a_new_session) ... ok
+test_copying_verified_mark_to_another_session_does_not_grant_admin (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_copying_verified_mark_to_another_session_does_not_grant_admin) ... ok
+test_csrf_required_for_password_code_resend_and_logout (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_csrf_required_for_password_code_resend_and_logout) ... ok
+test_email_change_invalidates_previously_verified_admin_mark (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_email_change_invalidates_previously_verified_admin_mark) ... ok
+test_email_code_is_bound_to_original_browser (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_email_code_is_bound_to_original_browser) ... ok
+test_email_failure_never_creates_authenticated_session (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_email_failure_never_creates_authenticated_session) ... ok
+test_email_failure_on_resend_keeps_session_unauthenticated (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_email_failure_on_resend_keeps_session_unauthenticated) ... ok
+test_expired_code_rejected (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_expired_code_rejected) ... ok
+test_external_next_url_is_rejected (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_external_next_url_is_rejected) ... ok
+test_five_wrong_codes_lock_verification_and_resend (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_five_wrong_codes_lock_verification_and_resend) ... ok
+test_get_resend_and_missing_pending_never_authenticate (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_get_resend_and_missing_pending_never_authenticate) ... ok
+test_inactive_admin_cannot_start_verification (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_inactive_admin_cannot_start_verification) ... AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Created new record in the database.
+ok
+test_missing_email_fails_closed (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_missing_email_fails_closed) ... ok
+test_new_browser_cannot_bypass_account_send_cooldown (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_new_browser_cannot_bypass_account_send_cooldown) ... ok
+test_password_only_existing_session_has_no_admin_permission (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_password_only_existing_session_has_no_admin_permission) ... ok
+test_pending_logout_clears_session_and_preserves_lockout (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_pending_logout_clears_session_and_preserves_lockout) ... ok
+test_pending_password_verification_expires_after_fifteen_minutes (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_pending_password_verification_expires_after_fifteen_minutes) ... ok
+test_private_financial_admin_urls_remain_unavailable_after_verification (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_private_financial_admin_urls_remain_unavailable_after_verification) ... ok
+test_regular_user_cannot_start_admin_verification (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_regular_user_cannot_start_admin_verification) ... ok
+test_regular_user_login_is_unchanged (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_regular_user_login_is_unchanged) ... ok
+test_resend_after_expiry_replaces_old_code (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_resend_after_expiry_replaces_old_code) ... ok
+test_resend_before_expiry_does_not_send_or_reset_attempts (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_resend_before_expiry_does_not_send_or_reset_attempts) ... ok
+test_second_stage_blocks_admin_index_and_deep_links (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_second_stage_blocks_admin_index_and_deep_links) ... ok
+test_session_key_rotates_at_each_authentication_stage (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_session_key_rotates_at_each_authentication_stage) ... ok
+test_staff_account_also_requires_both_steps (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_staff_account_also_requires_both_steps) ... ok
+test_staff_permission_revocation_blocks_second_stage (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_staff_permission_revocation_blocks_second_stage) ... ok
+test_staff_regular_login_still_requires_email_before_admin_access (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_staff_regular_login_still_requires_email_before_admin_access) ... ok
+test_superuser_requires_code_then_can_open_admin (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_superuser_requires_code_then_can_open_admin) ... ok
+test_tampered_pending_next_is_rechecked_after_verification (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_tampered_pending_next_is_rechecked_after_verification) ... ok
+test_three_resends_per_pending_flow_and_login_does_not_reset_budget (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_three_resends_per_pending_flow_and_login_does_not_reset_budget) ... ok
+test_translations_themes_and_existing_email_design (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_translations_themes_and_existing_email_design) ... ok
+test_verification_pages_are_not_cached (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_verification_pages_are_not_cached) ... ok
+test_wrong_code_rejected_and_attempt_count_decreases (apps.finance.test_admin_auth.AdminEmailVerificationTests.test_wrong_code_rejected_and_attempt_count_decreases) ... ok
+test_admin_login_uses_the_same_failure_protection (apps.core.tests.LoginSecurityTests.test_admin_login_uses_the_same_failure_protection) ... AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Created new record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/admin/login/"} after repeated login failures.
+ok
+test_failed_logins_are_logged_and_locked_after_limit (apps.core.tests.LoginSecurityTests.test_failed_logins_are_logged_and_locked_after_limit) ... AXES: New login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Created new record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Repeated login failure by {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"}. Updated existing record in the database.
+AXES: Locking out {username: "********************", ip_address: "********************", user_agent: "<unknown>", path_info: "/accounts/login/"} after repeated login failures.
+ok
+test_security_admin_pages_work_without_database_timezone_conversion (apps.core.tests.LoginSecurityTests.test_security_admin_pages_work_without_database_timezone_conversion) ... ok
+test_successful_login_is_recorded (apps.core.tests.LoginSecurityTests.test_successful_login_is_recorded) ... ok
+test_can_request_at_most_three_new_codes_after_expiry (apps.core.tests.RegistrationVerificationTests.test_can_request_at_most_three_new_codes_after_expiry) ... ok
+test_expired_code_cannot_be_used (apps.core.tests.RegistrationVerificationTests.test_expired_code_cannot_be_used) ... ok
+test_fourth_incorrect_attempt_blocks_new_codes_for_fifteen_minutes (apps.core.tests.RegistrationVerificationTests.test_fourth_incorrect_attempt_blocks_new_codes_for_fifteen_minutes) ... ok
+test_signup_rejects_passwords_missing_required_characters (apps.core.tests.RegistrationVerificationTests.test_signup_rejects_passwords_missing_required_characters) ... ok
+test_signup_sends_code_and_logs_in_only_after_verification (apps.core.tests.RegistrationVerificationTests.test_signup_sends_code_and_logs_in_only_after_verification) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 123.212s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+System check identified no issues (0 silenced).
+No changes detected

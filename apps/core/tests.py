@@ -1,3 +1,4 @@
+from apps.core.testing import force_verified_login
 import re
 from datetime import timedelta
 from unittest.mock import patch
@@ -21,7 +22,7 @@ class LoginSecurityTests(TestCase):
             username="security-page-admin", email="admin@example.test",
             password="Secure-admin-pass-42!",
         )
-        self.client.force_login(admin)
+        force_verified_login(self.client, admin)
         AccessAttempt.objects.create(
             username="failed-user", ip_address="127.0.0.1",
             user_agent="test", attempt_time=timezone.now(), failures_since_start=1,
@@ -229,7 +230,7 @@ class AccountDeletionTests(TestCase):
         cls.admin = users.create_superuser("reviewer", email="admin@example.test")
 
     def test_email_change_requires_a_code_from_the_existing_address(self):
-        self.client.force_login(self.student)
+        force_verified_login(self.client, self.student)
         response = self.client.post(reverse("dashboard"), {
             "form_type": "profile", "email": "new@example.test",
         })
@@ -243,7 +244,7 @@ class AccountDeletionTests(TestCase):
         self.assertEqual(self.student.email, "new@example.test")
 
     def test_user_verification_and_admin_review(self):
-        self.client.force_login(self.student)
+        force_verified_login(self.client, self.student)
         request_url = reverse("request_account_deletion")
         self.assertRedirects(self.client.post(request_url, {
             "action": "send", "reason": "I no longer use this account.",
@@ -259,10 +260,10 @@ class AccountDeletionTests(TestCase):
         self.assertIsNotNone(entry.requested_at)
 
         review_url = reverse("admin:finance_accountdeletionrequest_review", args=[entry.pk])
-        self.client.force_login(self.staff)
+        force_verified_login(self.client, self.staff)
         self.assertEqual(self.client.post(review_url, {"decision": "accept"}).status_code, 403)
 
-        self.client.force_login(self.admin)
+        force_verified_login(self.client, self.admin)
         change_url = reverse("admin:finance_accountdeletionrequest_change", args=[entry.pk])
         review_page = self.client.get(change_url)
         self.assertContains(review_page, f'formaction="{review_url}"')
@@ -273,7 +274,7 @@ class AccountDeletionTests(TestCase):
         self.assertEqual(entry.status, AccountDeletionRequest.Status.DECLINED)
         self.assertTrue(get_user_model().objects.filter(pk=self.student.pk).exists())
 
-        self.client.force_login(self.student)
+        force_verified_login(self.client, self.student)
         status_url = reverse("account_deletion_status")
         self.assertContains(self.client.get(status_url), "The administrator declined")
         self.assertContains(self.client.get(status_url), "Create a new request")
@@ -284,7 +285,7 @@ class AccountDeletionTests(TestCase):
         self.assertEqual(entry.status, AccountDeletionRequest.Status.DECLINED)
         self.assertContains(self.client.get(request_url), "Send verification code")
 
-        self.client.force_login(self.admin)
+        force_verified_login(self.client, self.admin)
         entry = AccountDeletionRequest.objects.create(
             user=self.student, username=self.student.username, reason="Please close my account.",
         )
@@ -306,7 +307,7 @@ class AccountDeletionTests(TestCase):
 class TransactionCategoryTests(TestCase):
     def test_select_and_save_a_custom_category_for_reuse(self):
         user = get_user_model().objects.create_user("category-student")
-        self.client.force_login(user)
+        force_verified_login(self.client, user)
         dashboard = reverse("dashboard")
         self.assertContains(self.client.get(dashboard), '<option value="Coffee">Coffee</option>', html=True)
         data = {"form_type": "transaction", "type": "expense", "amount": "4", "date": timezone.localdate().isoformat()}
@@ -328,7 +329,7 @@ class TransactionCategoryTests(TestCase):
         entry = Transaction.objects.create(
             user=user, type="expense", category="yemey", amount=4, date=timezone.localdate(),
         )
-        self.client.force_login(user)
+        force_verified_login(self.client, user)
         self.assertContains(self.client.get(reverse("dashboard")), '<option value="yemey">Food</option>', html=True)
         session = self.client.session
         session["site_language"] = "az"

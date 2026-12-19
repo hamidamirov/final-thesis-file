@@ -38,6 +38,7 @@
 </head>
 <body data-theme="{{ site_theme }}">
   <main>
+    {% block verification_preferences %}{% endblock %}
     <h1>{% block heading %}{% tr "Verify your email" %}{% endblock %}</h1>
     {% block content %}
     <p>{% tr "Enter the six-digit code sent to" %} <strong>{{ email }}</strong>. {% tr "The code expires 2 minutes after you request it." %}</p>
@@ -65,5 +66,6 @@
   <script src="{% static 'core/verification_timer.js' %}"></script>
 
   {% block code_script %}{% if can_verify %}<script src="{% static 'core/verification_code.js' %}"></script>{% endif %}{% endblock %}
+{% include "includes/numeric_validation.html" %}
 </body>
 </html>

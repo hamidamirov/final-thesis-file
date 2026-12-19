@@ -17,6 +17,7 @@
     {% include "includes/verification_timer.html" %}
     <button type="submit" id="verification-submit" {% if action %}name="action" value="{{ action }}"{% endif %} {% if not can_verify %}disabled{% endif %}>{% tr submit_label %}</button>
   </form>
+  {% block verification_resend %}{% endblock %}
   {% if action %}
     <form method="post" class="resend-form">
       {% csrf_token %}

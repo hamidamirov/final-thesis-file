@@ -1,5 +1,32 @@
 # Each entry lists the Lithuanian, Azerbaijani, and Ukrainian translations.
 ADDITIONAL_UI_TEXT = {
+    "Your StudentBudget administrator sign-in code": ("Jūsų „StudentBudget“ administratoriaus prisijungimo kodas", "StudentBudget administrator giriş kodunuz", "Ваш код входу адміністратора StudentBudget"),
+    "Verify administrator sign-in": ("Patvirtinkite administratoriaus prisijungimą", "Administrator girişini təsdiqləyin", "Підтвердьте вхід адміністратора"),
+    "Enter the six-digit code sent to your administrator email. The code expires in 2 minutes.": ("Įveskite šešių skaitmenų kodą, išsiųstą administratoriaus el. pašto adresu. Kodas galioja 2 minutes.", "Administrator e-poçtunuza göndərilən altırəqəmli kodu daxil edin. Kod 2 dəqiqə etibarlıdır.", "Введіть шестизначний код, надісланий на електронну пошту адміністратора. Код дійсний протягом 2 хвилин."),
+    "Verify and open Admin Panel": ("Patvirtinti ir atidaryti administravimo skydelį", "Təsdiqlə və admin panelini aç", "Підтвердити й відкрити панель адміністратора"),
+    "Resend code": ("Siųsti kodą dar kartą", "Kodu yenidən göndər", "Надіслати код повторно"),
+    "Cancel sign-in": ("Atšaukti prisijungimą", "Girişi ləğv et", "Скасувати вхід"),
+    "The resend limit has been reached. Wait 15 minutes from your first sign-in attempt, then sign in again.": ("Pasiektas pakartotinio siuntimo limitas. Palaukite 15 minučių nuo pirmojo bandymo prisijungti, tada prisijunkite iš naujo.", "Yenidən göndərmə limitinə çatmısınız. İlk giriş cəhdinizdən 15 dəqiqə keçdikdən sonra yenidən daxil olun.", "Досягнуто ліміту повторного надсилання. Зачекайте 15 хвилин від першої спроби входу, а потім увійдіть знову."),
+    "Maximum amount: 99,999,999.99 EUR": (
+        "Didžiausia suma: 99 999 999,99 EUR",
+        "Maksimum məbləğ: 99 999 999,99 EUR",
+        "Максимальна сума: 99 999 999,99 EUR"),
+    "Use digits only": (
+        "Naudokite tik skaitmenis",
+        "Yalnız rəqəm yazın",
+        "Вводьте лише цифри"),
+    "Enter a whole number using digits only.": (
+        "Įveskite sveikąjį skaičių naudodami tik skaitmenis.",
+        "Yalnız rəqəmlərdən ibarət tam ədəd yazın.",
+        "Введіть ціле число, використовуючи лише цифри."),
+    "Maximum allowed value: {limit}.": (
+        "Didžiausia leidžiama reikšmė: {limit}.",
+        "İcazə verilən maksimum qiymət: {limit}.",
+        "Максимально допустиме значення: {limit}."),
+    "Up to 8 whole digits and 2 decimal places keep amounts readable and help prevent entry mistakes.": (
+        "Iki 8 sveikosios dalies skaitmenų ir 2 skaitmenų po dešimtainio skirtuko padeda išlaikyti sumas aiškias ir išvengti įvedimo klaidų.",
+        "Tam hissədə 8, qəpik hissəsində 2 rəqəm limiti məbləğləri oxunaqlı saxlayır və yazılış səhvlərinin qarşısını almağa kömək edir.",
+        "Обмеження до 8 цифр у цілій частині та 2 у дробовій зберігає суми читабельними й допомагає уникати помилок введення."),
     "Include an uppercase letter, a digit, and a special character.": ("Naudokite didžiąją raidę, skaitmenį ir specialųjį simbolį.", "Böyük hərf, rəqəm və xüsusi işarə daxil edin.", "Додайте велику літеру, цифру та спеціальний символ."),
     "Include at least one uppercase letter.": ("Įtraukite bent vieną didžiąją raidę.", "Ən azı bir böyük hərf daxil edin.", "Додайте щонайменше одну велику літеру."),
     "Include at least one digit.": ("Įtraukite bent vieną skaitmenį.", "Ən azı bir rəqəm daxil edin.", "Додайте щонайменше одну цифру."),

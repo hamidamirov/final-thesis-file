@@ -33,6 +33,7 @@ class PendingRegistration(models.Model):
 class AccountVerification(models.Model):
     class Purpose(models.TextChoices):
         LOGIN = "login", "Login"
+        ADMIN = "admin", "Admin sign-in"
         DELETION = "deletion", "Account deletion"
         EMAIL = "email", "Email change"
         STUDENT = "student", "Student verification"
