@@ -23,6 +23,36 @@ class FinalDefenseTests(TestCase):
     def transaction_data(self, **overrides):
         return {"form_type": "transaction", "type": "expense", "category_choice": "Food", "subcategory": "Coffee", "amount": "2.50", "date": timezone.localdate().isoformat(), **overrides}
 
+    def test_delete_all_transactions_requires_confirmation_and_is_user_scoped(self):
+        other = get_user_model().objects.create_user("bulk-delete-other")
+        own = Transaction.objects.create(
+            user=self.user, type="expense", category="Food", amount="2.50"
+        )
+        foreign = Transaction.objects.create(
+            user=other, type="income", category="Salary", amount="100.00"
+        )
+
+        confirmation = self.client.get(reverse("transaction_delete_all"))
+        self.assertEqual(confirmation.status_code, 200)
+        self.assertContains(confirmation, "Delete all transactions?")
+        self.assertContains(confirmation, "This will permanently delete all of your transactions")
+        self.assertTrue(Transaction.objects.filter(pk=own.pk).exists())
+
+        response = self.client.post(reverse("transaction_delete_all"))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], reverse("home"))
+        self.assertFalse(Transaction.objects.filter(pk=own.pk).exists())
+        self.assertTrue(Transaction.objects.filter(pk=foreign.pk).exists())
+
+    def test_dashboard_has_quick_period_buttons_and_updates_report_totals(self):
+        today = timezone.localdate()
+        Transaction.objects.create(user=self.user, type="income", category="Income", amount="25.00", date=today)
+        response = self.client.get(reverse("dashboard"), {"period": "daily"})
+        self.assertContains(response, 'name="period" value="daily"')
+        self.assertContains(response, 'name="period" value="yearly"')
+        self.assertContains(response, 'aria-current="true"')
+        self.assertEqual(response.context["income_total"], Decimal("25.00"))
+
     def test_category_subcategory_validation_and_custom_categories(self):
         self.assertEqual(self.client.post(reverse("dashboard"), self.transaction_data()).status_code, 302)
         item = Transaction.objects.get(user=self.user)

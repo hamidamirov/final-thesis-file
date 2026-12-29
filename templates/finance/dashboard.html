@@ -84,6 +84,9 @@
     .finance-edit:hover { background: #dbe9f8; }
     .finance-delete { background: #fff0f0; color: #922e38; }
     .finance-delete:hover { background: #fbe1e3; }
+    .bulk-transaction-actions { display: flex; margin-top: 14px; padding-top: 12px; border-top: 1px solid #dce7f4; }
+    .bulk-transaction-actions .finance-delete { display: inline-flex; align-items: center; min-height: 34px; padding: 7px 11px; border-radius: 7px; font-size: 13px; font-weight: 700; text-decoration: none; }
+    body[data-theme="dark"] .bulk-transaction-actions { border-color: #40536c; }
     .finance-card-actions a:focus-visible { outline: 2px solid #3989df; outline-offset: 2px; }
     .goal-date { margin: 13px 0 0; }
     .goal-contribution { margin-top: 15px; padding-top: 12px; border-top: 1px solid #e6edf6; }
@@ -140,6 +143,20 @@
     .welcome { padding: 25px 28px; margin-bottom: 20px; border: 1px solid #d6e6f8; border-radius: 16px; background: linear-gradient(110deg, #e3f1ff, #f8fbff 72%); text-align: center; }
     .welcome h2 { margin-bottom: 6px; font-size: 23px; }
     .welcome p { margin: 0; color: #536b87; }
+    .dashboard-period-filter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 20px; padding: 12px 14px; border: 1px solid #dce7f4; border-radius: 12px; background: #fff; }
+    .dashboard-period-filter p { margin: 0; color: #526982; font-size: 13px; font-weight: 700; }
+    .dashboard-period-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+    .dashboard-period-buttons button { min-height: 34px; padding: 7px 12px; border: 1px solid #c9d8ea; border-radius: 7px; color: #173b67; background: #e9f1fb; font-size: 13px; }
+    .dashboard-period-buttons button:hover, .dashboard-period-buttons button[aria-current="true"] { background: #d7e9fb; border-color: #3989df; }
+    .dashboard-entry-column .dashboard-period-filter { display: block; margin-bottom: 0; }
+    .dashboard-entry-column .dashboard-period-filter p { margin: 0 0 9px; }
+    .dashboard-entry-column .dashboard-period-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+    .dashboard-entry-column .dashboard-period-buttons button { width: auto; min-width: 0; padding: 7px 11px; }
+    .dashboard-entry-column { display: grid; align-content: start; gap: 10px; min-width: 0; }
+    body[data-theme="dark"] .dashboard-period-filter { border-color: #344357; background: #1c2736; }
+    body[data-theme="dark"] .dashboard-period-filter p { color: #b9c9dc; }
+    body[data-theme="dark"] .dashboard-period-buttons button { border-color: #52647a; color: #e7edf5; background: #263b53; }
+    body[data-theme="dark"] .dashboard-period-buttons button:hover, body[data-theme="dark"] .dashboard-period-buttons button[aria-current="true"] { background: #344e6b; border-color: #8fc1ff; }
     .cards { gap: 18px; }
     .card, .panel { border-color: #dce7f4; border-radius: 15px; box-shadow: 0 7px 22px #244a7210; }
     .card { position: relative; overflow: hidden; padding: 22px 23px; }
@@ -164,6 +181,10 @@
     @media (max-width: 760px) {
       main { margin-top: 18px; padding: 0 14px; }
       .welcome { padding: 20px; }
+      .dashboard-period-filter { align-items: stretch; flex-direction: column; }
+      .dashboard-period-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dashboard-period-buttons button { width: 100%; }
+      .dashboard-entry-column .dashboard-period-buttons { display: flex; }
       .card, .panel { padding: 18px; }
       .cards { gap: 12px; }
       .panel { overflow-x: auto; }
@@ -221,7 +242,9 @@
     .panel h2 { display: flex; align-items: center; gap: 9px; }
     .panel h2::before { width: 4px; height: 20px; border-radius: 4px; background: #3989df; content: ""; }
     .profile-layout { align-items: start; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .profile-column { display: grid; align-content: start; gap: 18px; min-width: 0; }
     .profile-secondary { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+    .profile-layout > .profile-secondary { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
     .profile-secondary p { line-height: 1.5; overflow-wrap: anywhere; }
     .profile-password .field-group { margin-bottom: 12px; }
     .profile-photo { gap: 12px; padding: 12px; }
@@ -386,7 +409,18 @@
         {% else %}<p class="empty">{% tr "No transactions yet. Add your first one using the form." %}</p>{% endif %}
         <a class="recent-history-link" href="#transactions" data-open-view="transactions">{% tr "View transaction history" %} →</a>
       </div>
-      <section class="panel dashboard-entry" id="transaction-form" aria-labelledby="transaction-form-title">
+      <div class="dashboard-entry-column">
+        <form method="get" action="{% url 'dashboard' %}#dashboard" class="dashboard-period-filter" aria-label="{% tr 'Dashboard period' %}">
+          <p>{% tr "Dashboard period" %}</p>
+          <div class="dashboard-period-buttons">
+            {% for value, label in report_range.fields.period.choices %}
+              {% if value and value not in "today week month fortnight" %}
+                <button type="submit" name="period" value="{{ value }}" {% if report_range.data.period == value %}aria-current="true"{% endif %}>{{ label|translate:site_language }}</button>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </form>
+        <section class="panel dashboard-entry" id="transaction-form" aria-labelledby="transaction-form-title">
         <h2 id="transaction-form-title">{% tr "Add a transaction" %}</h2>
         <form method="post">
           {% csrf_token %}
@@ -408,7 +442,8 @@
           {% endfor %}
           <p class="submit-row"><button type="submit">{% tr "Save transaction" %}</button></p>
         </form>
-      </section>
+        </section>
+      </div>
     </div>
     </section>
     <section class="dashboard-view panel" id="transactions" style="margin-top: 20px">
@@ -424,6 +459,9 @@
         <a class="button-link" href="{% url 'dashboard' %}#transactions">{% tr "Clear" %}</a>
         </div>
         {% include "includes/date_range_fields.html" with range_form=transaction_range %}
+        <div class="bulk-transaction-actions">
+          <a class="finance-delete" href="{% url 'transaction_delete_all' %}">{% tr "Delete all transactions" %}</a>
+        </div>
       </form>
       {% if transactions %}
         <div class="table-wrap"><table><thead><tr><th>{% tr "Date" %}</th><th>{% tr "Type" %}</th><th>{% tr "Category" %}</th><th>{% tr "Amount" %}</th><th>{% tr "Note" %}</th><th>{% tr "Actions" %}</th></tr></thead>
@@ -674,6 +712,7 @@
     <section class="dashboard-view" id="my-profile" aria-labelledby="profile-title">
       <h2 id="profile-title">{% tr "My profile" %}</h2>
       <div class="dashboard-columns profile-layout">
+      <div class="profile-column profile-main-column">
         <section class="panel" aria-labelledby="profile-details-title">
           <h2 id="profile-details-title">{% tr "Profile details" %}</h2>
           <form method="post" enctype="multipart/form-data" class="profile-grid">
@@ -715,6 +754,30 @@
             <div class="profile-submit"><button type="submit">{% tr "Save profile" %}</button></div>
           </form>
         </section>
+        <section class="panel profile-student-status" aria-labelledby="student-status-title">
+          <h2 id="student-status-title">{% tr "Student status" %}</h2>
+          <p>{% tr "Account type" %} · {% if student_offers_allowed %}{% tr "Student" %}{% else %}{% tr "Other user" %}{% endif %}</p>
+          {% if student_request %}
+            <p class="deletion-status">
+              <strong class="deletion-status-label deletion-status-{{ student_request.status }}">{{ student_request.get_status_display }}</strong>
+              {{ student_request.reviewed_at|default:student_request.requested_at|date:"SHORT_DATETIME_FORMAT" }}
+            </p>
+            <p>{{ student_request.university }} · {{ student_request.university_email }}</p>
+            {% if student_request.review_note %}<p>{{ student_request.review_note }}</p>{% endif %}
+            {% if student_request.status == "pending" %}
+              <p>{% tr "Your student status request is awaiting administrator review." %}</p>
+            {% elif student_request.status == "approved" %}
+              <p>{% tr "Your student status is approved. Student offers are now available." %}</p>
+            {% endif %}
+          {% else %}
+            <p>{% tr "Student offers are available after administrator approval of your student status." %}</p>
+          {% endif %}
+          {% if not student_request or student_request.status == "declined" %}
+            <a class="button-link" href="{% url 'request_student_verification' %}">{% tr "Verify student status" %}</a>
+          {% endif %}
+        </section>
+      </div>
+      <div class="profile-secondary">
         <section class="panel dashboard-entry profile-password" aria-labelledby="profile-password-title">
           <h2 id="profile-password-title">{% tr "Change password" %}</h2>
           <form method="post">
@@ -733,30 +796,6 @@
             <p class="submit-row"><button type="submit">{% tr "Update password" %}</button></p>
           </form>
         </section>
-      </div>
-      <div class="profile-secondary">
-      <section class="panel" aria-labelledby="student-status-title">
-        <h2 id="student-status-title">{% tr "Student status" %}</h2>
-        <p>{% tr "Account type" %} · {% if student_offers_allowed %}{% tr "Student" %}{% else %}{% tr "Other user" %}{% endif %}</p>
-        {% if student_request %}
-          <p class="deletion-status">
-            <strong class="deletion-status-label deletion-status-{{ student_request.status }}">{{ student_request.get_status_display }}</strong>
-            {{ student_request.reviewed_at|default:student_request.requested_at|date:"SHORT_DATETIME_FORMAT" }}
-          </p>
-          <p>{{ student_request.university }} · {{ student_request.university_email }}</p>
-          {% if student_request.review_note %}<p>{{ student_request.review_note }}</p>{% endif %}
-          {% if student_request.status == "pending" %}
-            <p>{% tr "Your student status request is awaiting administrator review." %}</p>
-          {% elif student_request.status == "approved" %}
-            <p>{% tr "Your student status is approved. Student offers are now available." %}</p>
-          {% endif %}
-        {% else %}
-          <p>{% tr "Student offers are available after administrator approval of your student status." %}</p>
-        {% endif %}
-        {% if not student_request or student_request.status == "declined" %}
-          <a class="button-link" href="{% url 'request_student_verification' %}">{% tr "Verify student status" %}</a>
-        {% endif %}
-      </section>
       {% if not request.user.is_staff and not request.user.is_superuser %}
         <section class="panel" aria-labelledby="account-deletion-title">
           <h2 id="account-deletion-title">{% tr "Account deletion" %}</h2>
@@ -765,6 +804,7 @@
           </div>
         </section>
       {% endif %}
+      </div>
       </div>
     </section>
     </main>

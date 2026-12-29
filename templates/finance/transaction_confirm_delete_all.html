@@ -1,0 +1,17 @@
+{% extends "finance/transaction_action.html" %}
+{% load ui %}
+
+{% block page_title %}{% tr "Delete all transactions?" %}{% endblock %}
+{% block heading %}{% tr "Delete all transactions?" %}{% endblock %}
+
+{% block content %}
+  <p class="delete-description">{% tr "This will permanently delete all of your transactions. This action cannot be undone." %}</p>
+  <dl class="transaction-details">
+    <div><dt>{% tr "Transactions" %}</dt><dd>{{ transaction_count }}</dd></div>
+  </dl>
+  <form method="post" class="transaction-actions">
+    {% csrf_token %}
+    <a class="transaction-button transaction-cancel" href="{% url 'home' %}#transactions">{% tr "Cancel" %}</a>
+    <button class="transaction-button transaction-delete" type="submit">{% tr "Delete all" %}</button>
+  </form>
+{% endblock %}

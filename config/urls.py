@@ -25,6 +25,7 @@ from apps.finance.views import (
     signup,
     signup_verify,
     transaction_delete,
+    transaction_delete_all,
     transaction_edit,
 )
 
@@ -84,6 +85,7 @@ urlpatterns = [
     path("savings-goals/<int:pk>/delete/", savings_goal_delete, name="savings_goal_delete"),
     path("transactions/<int:pk>/edit/", transaction_edit, name="transaction_edit"),
     path("transactions/<int:pk>/delete/", transaction_delete, name="transaction_delete"),
+    path("transactions/delete-all/", transaction_delete_all, name="transaction_delete_all"),
     path("reports/monthly.csv", monthly_report_csv, name="monthly_report_csv"),
     path("reports/monthly.xlsx", monthly_report_xlsx, name="monthly_report_xlsx"),
     path("", home, name="home"),

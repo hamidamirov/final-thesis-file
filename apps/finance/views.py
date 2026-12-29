@@ -615,3 +615,26 @@ def transaction_delete(request, pk):
         )
         return redirect("home")
     return render(request, "finance/transaction_confirm_delete.html", {"transaction": transaction})
+
+
+@login_required
+def transaction_delete_all(request):
+    """Show a confirmation page, then remove only the signed-in user's transactions."""
+    transactions = Transaction.objects.filter(user=request.user)
+    if request.method == "POST":
+        deleted_count, _ = transactions.delete()
+        language = request.session.get("site_language", "en")
+        messages.success(
+            request,
+            translate_ui(
+                "All transactions deleted successfully.",
+                language,
+                count=deleted_count,
+            ),
+        )
+        return redirect("home")
+    return render(
+        request,
+        "finance/transaction_confirm_delete_all.html",
+        {"transaction_count": transactions.count()},
+    )

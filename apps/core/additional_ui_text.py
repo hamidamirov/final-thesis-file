@@ -99,6 +99,25 @@ ADDITIONAL_UI_TEXT = {
         "Bu əməliyyat həmişəlik silinəcək.",
         "Цю операцію буде видалено назавжди.",
     ),
+    "Delete all transactions": (
+        "Ištrinti visas operacijas", "Bütün əməliyyatları sil", "Видалити всі транзакції",
+    ),
+    "Delete all transactions?": (
+        "Ištrinti visas operacijas?", "Bütün əməliyyatlar silinsin?", "Видалити всі транзакції?",
+    ),
+    "This will permanently delete all of your transactions. This action cannot be undone.": (
+        "Tai visam laikui ištrins visas jūsų operacijas. Šio veiksmo atšaukti negalima.",
+        "Bu, bütün əməliyyatlarınızı həmişəlik siləcək. Bu əməliyyatı geri qaytarmaq mümkün deyil.",
+        "Усі ваші транзакції буде видалено назавжди. Цю дію неможливо скасувати.",
+    ),
+    "Transactions": ("Operacijos", "Əməliyyatlar", "Транзакції"),
+    "Delete all": ("Ištrinti visas", "Hamısını sil", "Видалити всі"),
+    "Dashboard period": ("Prietaisų skydelio laikotarpis", "Panel dövrü", "Період панелі"),
+    "All transactions deleted successfully.": (
+        "Visos operacijos sėkmingai ištrintos.",
+        "Bütün əməliyyatlar uğurla silindi.",
+        "Усі транзакції успішно видалено.",
+    ),
     "Password-based authentication": ("Prisijungimas slaptažodžiu", "Şifrə ilə giriş", "Вхід за паролем"),
     "Enabled": ("Įjungta", "Aktivdir", "Увімкнено"),
     "Disabled": ("Išjungta", "Deaktivdir", "Вимкнено"),
