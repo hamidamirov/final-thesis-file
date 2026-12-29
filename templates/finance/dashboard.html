@@ -331,7 +331,7 @@
       {% include "includes/preferences.html" with header_mode=True %}
       <div>
         <div class="student-identity">
-          <span class="student-avatar" aria-hidden="true">{% if profile.profile_picture %}<img src="{{ profile.profile_picture.url }}" alt="">{% else %}{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}{% endif %}</span>
+          <span class="student-avatar" aria-hidden="true">{% if profile.profile_picture %}<img src="{% url 'profile_picture' %}" alt="">{% else %}{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}{% endif %}</span>
           <span>{{ request.user.get_full_name|default:request.user.username }}</span>
         </div>
         <span class="account-type-badge">{% if student_offers_allowed %}{% tr "Student" %}{% else %}{% tr "Other user" %}{% endif %}</span>
@@ -684,7 +684,7 @@
             <div class="profile-photo">
               <span class="student-avatar" aria-hidden="true">
                 {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
-                <img id="profile-photo-preview" alt="" {% if profile.profile_picture %}src="{{ profile.profile_picture.url }}"{% else %}hidden{% endif %}>
+                <img id="profile-photo-preview" alt="" {% if profile.profile_picture %}src="{% url 'profile_picture' %}"{% else %}hidden{% endif %}>
               </span>
               <div class="profile-photo-controls">
                 <strong class="profile-name">{{ request.user.get_full_name|default:request.user.username }}</strong>

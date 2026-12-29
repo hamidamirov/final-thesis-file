@@ -14,7 +14,7 @@
 </div>
 <div class="date-presets" aria-label="{% tr 'Quick date ranges' %}">
   {% for value, label in range_form.fields.period.choices %}
-    {% if value %}
+    {% if value and value not in "today week month fortnight" %}
       <button class="button-link" type="submit" name="{{ range_form.period.html_name }}" value="{{ value }}" formnovalidate>{{ label|translate:site_language }}</button>
     {% endif %}
   {% endfor %}

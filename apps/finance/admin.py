@@ -5,7 +5,10 @@ from django.contrib.auth.forms import AdminPasswordChangeForm, ReadOnlyPasswordH
 from django.contrib.auth.hashers import is_password_usable
 from django.contrib.auth.models import Group, User
 from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
+from django.conf import settings
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.utils import timezone
@@ -15,6 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.core.date_fields import PastOrTodayDatesAdmin
 from apps.core.admin_permissions import SuperuserOnlyAdminMixin, mask_email
 from apps.core.ui_text import localize_admin_model, localize_ui, ui_lazy
+from apps.core.auth_forms import PublicPasswordResetForm
 
 from .models import (
     AccountDeletionRequest,
@@ -157,7 +161,13 @@ class LocalizedPermissionsAdmin:
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         field = super().formfield_for_manytomany(db_field, request, **kwargs)
         if field is not None and db_field.name in {"permissions", "user_permissions"}:
-            field.queryset = field.queryset.select_related("content_type")
+            registered_models = Q(pk__in=[])
+            for model in self.admin_site._registry:
+                registered_models |= Q(
+                    content_type__app_label=model._meta.app_label,
+                    content_type__model=model._meta.model_name,
+                )
+            field.queryset = field.queryset.filter(registered_models).select_related("content_type")
             field.label_from_instance = permission_label
         return field
 
@@ -183,6 +193,57 @@ class LocalizedPasswordHashWidget(ReadOnlyPasswordHashWidget):
         for entry in context.get("summary", []):
             entry["label"] = localize_ui(str(entry["label"]))
         return context
+
+
+class AccountTypeFilter(admin.SimpleListFilter):
+    title = ui_lazy("Account type")
+    parameter_name = "account_type"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("admin", ui_lazy("Admin")),
+            ("student", ui_lazy("Student")),
+            ("other", ui_lazy("Other user")),
+        )
+
+    def queryset(self, request, queryset):
+        if self.value() == "admin":
+            return queryset.filter(Q(is_staff=True) | Q(is_superuser=True))
+        if self.value() == "student":
+            return queryset.filter(
+                is_staff=False, is_superuser=False,
+                student_profile__account_type=StudentProfile.AccountType.STUDENT,
+            )
+        if self.value() == "other":
+            return queryset.filter(
+                is_staff=False, is_superuser=False,
+            ).filter(
+                Q(student_profile__account_type=StudentProfile.AccountType.OTHER)
+                | Q(student_profile__isnull=True)
+            )
+        return queryset
+
+
+class PermissionRoleFilter(admin.SimpleListFilter):
+    title = ui_lazy("Permissions and roles")
+    parameter_name = "permission_role"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("active", ui_lazy("Active user")),
+            ("staff", ui_lazy("Staff")),
+            ("superuser", ui_lazy("Superuser")),
+        )
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        if value == "active":
+            return queryset.filter(is_active=True)
+        if value == "staff":
+            return queryset.filter(is_staff=True)
+        if value == "superuser":
+            return queryset.filter(is_superuser=True)
+        return queryset
 
 
 class StudentUserAdmin(PastOrTodayDatesAdmin, LocalizedPermissionsAdmin, DjangoUserAdmin):
@@ -212,7 +273,9 @@ class StudentUserAdmin(PastOrTodayDatesAdmin, LocalizedPermissionsAdmin, DjangoU
         return self.list_display
 
     def get_list_filter(self, request):
-        return self.list_filter if request.user.is_superuser else ("is_active", "date_joined")
+        if request.user.is_superuser:
+            return (*self.list_filter, AccountTypeFilter, PermissionRoleFilter)
+        return ("is_active", "date_joined")
 
     @admin.display(description=ui_lazy("Email"))
     def masked_email(self, obj):
@@ -220,6 +283,8 @@ class StudentUserAdmin(PastOrTodayDatesAdmin, LocalizedPermissionsAdmin, DjangoU
 
     @admin.display(description=ui_lazy("Account type"))
     def account_type(self, obj):
+        if obj.is_staff or obj.is_superuser:
+            return localize_ui("Admin")
         profile = getattr(obj, "student_profile", None)
         return profile.get_account_type_display() if profile else localize_ui("Other user")
 
@@ -266,7 +331,34 @@ class StudentUserAdmin(PastOrTodayDatesAdmin, LocalizedPermissionsAdmin, DjangoU
     def user_change_password(self, request, id, form_url=""):
         if not request.user.is_superuser:
             raise PermissionDenied
-        return super().user_change_password(request, id, form_url)
+        target = get_object_or_404(User, pk=id)
+        if not target.email:
+            self.message_user(
+                request,
+                localize_ui("This user has no registered email address. The reset link was not sent."),
+                messages.ERROR,
+            )
+        else:
+            reset_form = PublicPasswordResetForm({"email": target.email}, request=request)
+            try:
+                if reset_form.is_valid():
+                    reset_form.save(
+                        request=request,
+                        use_https=request.is_secure(),
+                        from_email=settings.DEFAULT_FROM_EMAIL,
+                        subject_template_name="registration/password_reset_subject.txt",
+                        email_template_name="registration/password_reset_email.html",
+                    )
+                    self.message_user(
+                        request,
+                        localize_ui("A password reset link was sent to the user's registered email address."),
+                        messages.SUCCESS,
+                    )
+                else:
+                    self.message_user(request, reset_form.errors.as_text(), messages.ERROR)
+            except ValidationError as error:
+                self.message_user(request, str(error), messages.ERROR)
+        return redirect(reverse("admin:auth_user_change", args=[target.pk]))
 
 
 admin.site.unregister(User)

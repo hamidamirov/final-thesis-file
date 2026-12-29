@@ -9,6 +9,7 @@ from apps.core.views import database_health, home, manage_admin_activity, save_p
 from apps.core.auth_views import EnvironmentPasswordResetView
 from apps.core.legal import privacy_policy, terms
 from apps.finance.challenges import reset_challenges
+from apps.finance.profile_photos import profile_picture
 from apps.finance.admin_auth import admin_login_verify
 from apps.finance.account_views import (
     EmailVerificationLoginView, account_deletion_status, login_verify, request_account_deletion, verify_email_change,
@@ -75,6 +76,7 @@ urlpatterns = [
     path("accounts/signup/verify/", signup_verify, name="signup_verify"),
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("dashboard/", dashboard, name="dashboard"),
+    path("accounts/profile-picture/", profile_picture, name="profile_picture"),
     path("challenges/reset/", reset_challenges, name="reset_challenges"),
     path("challenges/<int:pk>/restart/", RedirectView.as_view(url=reverse_lazy("reset_challenges"), permanent=False), name="legacy_restart_challenge"),
     path("budgets/<int:pk>/delete/", budget_delete, name="budget_delete"),

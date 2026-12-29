@@ -1,5 +1,6 @@
 from django.test import TestCase, SimpleTestCase
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.urls import reverse
 from django.utils.translation import override
 from apps.core.ui_text import translate_ui
@@ -75,13 +76,29 @@ class ProfilePrivacyTests(TestCase):
         self.assertEqual(self.profile.university,"Vilnius University")
         self.assertEqual(self.profile.account_type,"other")
 
-    def test_admin_password_reset_remains_available_to_superuser(self):
+    def test_admin_password_reset_sends_link_without_setting_password(self):
         url = reverse("admin:auth_user_password_change", args=[self.owner.pk])
-        self.assertEqual(self.client.get(url).status_code, 200)
-        response = self.client.post(url, {"password1":"Replacement-strong-42!", "password2":"Replacement-strong-42!", "usable_password":"true"})
+        with self.settings(SITE_PUBLIC_URL="https://budget.example.com"):
+            response = self.client.get(url, secure=True)
         self.assertEqual(response.status_code, 302)
         self.owner.refresh_from_db()
-        self.assertTrue(self.owner.check_password("Replacement-strong-42!"))
+        self.assertTrue(self.owner.check_password("Existing-password-42!"))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.owner.email])
+        self.assertIn("/accounts/reset/", mail.outbox[0].body)
+
+    def test_admin_account_type_and_permission_filters_are_separate(self):
+        student = get_user_model().objects.create_user("verified-filter-student", "student@example.test")
+        StudentProfile.objects.create(user=student, account_type=StudentProfile.AccountType.STUDENT)
+        url = reverse("admin:auth_user_changelist")
+        page = self.client.get(url)
+        self.assertContains(page, "Admin")
+        self.assertContains(page, "Staff status")
+        self.assertContains(page, "Superuser status")
+        admin_page = self.client.get(url, {"account_type": "admin"})
+        self.assertEqual(list(admin_page.context["cl"].queryset.values_list("username", flat=True)), [self.root.username])
+        student_page = self.client.get(url, {"account_type": "student"})
+        self.assertEqual(list(student_page.context["cl"].queryset.values_list("username", flat=True)), [student.username])
 
     def test_owner_can_update_university_without_granting_student_access(self):
         self.client.force_login(self.owner)

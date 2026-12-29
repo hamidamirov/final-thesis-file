@@ -87,6 +87,9 @@ class ReportDateRangeTests(TestCase):
         self.assertEqual(response.context["report_income"], Decimal("100"))
         self.assertEqual(response.context["report_expenses"], Decimal("30"))
         self.assertEqual(response.context["report_balance"], Decimal("70"))
+        self.assertEqual(response.context["income_total"], Decimal("100"))
+        self.assertEqual(response.context["expense_total"], Decimal("30"))
+        self.assertEqual(response.context["balance"], Decimal("70"))
         self.assertEqual(len(response.context["report_income_categories"]), 1)
         response = self.client.get(reverse("monthly_report_csv"), query)
         self.assertContains(response, "2026-10-15")
@@ -131,6 +134,12 @@ class ReportDateRangeTests(TestCase):
         from .date_ranges import DateRangeForm
 
         with patch("apps.finance.date_ranges.timezone.localdate", return_value=date(2026, 11, 19)):
+            for preset, start in (("daily", 19), ("weekly", 13), ("monthly", 1), ("yearly", None)):
+                with self.subTest(preset=preset):
+                    form = DateRangeForm({"period": preset}, default_month=True)
+                    self.assertTrue(form.is_valid())
+                    self.assertEqual(form.cleaned_data["start_date"], date(2026, 1, 1) if preset == "yearly" else date(2026, 11, start))
+                    self.assertEqual(form.cleaned_data["end_date"], date(2026, 11, 19))
             for preset, start in (("today", 19), ("week", 13), ("fortnight", 6), ("month", 1)):
                 with self.subTest(preset=preset):
                     form = DateRangeForm({"period": preset}, default_month=True)

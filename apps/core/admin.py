@@ -3,6 +3,7 @@ from axes.conf import settings as axes_settings
 from axes.models import AccessAttempt, AccessFailureLog, AccessLog
 from django.apps import apps
 from django.contrib import admin
+from django.utils.html import format_html
 
 from .models import AdminActivityPreferences
 from .ui_text import localize_admin_model, localize_ui, ui_lazy
@@ -41,6 +42,7 @@ class SecurityLogPrivacyMixin:
 class StudentBudgetAccessAttemptAdmin(SecurityLogPrivacyMixin, AccessAttemptAdmin):
     # Use the sidebar date filters without requiring MySQL time zone tables.
     date_hierarchy = None
+    ordering = ("-attempt_time", "-id")
 
     def get_list_filter(self, request):
         return tuple(
@@ -51,7 +53,9 @@ class StudentBudgetAccessAttemptAdmin(SecurityLogPrivacyMixin, AccessAttemptAdmi
     @admin.display(description=ui_lazy("Status"))
     def status(self, obj):
         remaining = axes_settings.AXES_FAILURE_LIMIT - obj.failures_since_start
-        return localize_ui("Attempts remaining: {count}", count=remaining) if remaining > 0 else localize_ui("Locked out")
+        label = localize_ui("Attempts remaining: {count}", count=remaining) if remaining > 0 else localize_ui("Locked out")
+        color = "#198754" if remaining > 0 else "#dc3545"
+        return format_html('<span style="color:{};font-weight:600">{}</span>', color, label)
 
     @admin.display(description=ui_lazy("Expires at"))
     def expiration(self, obj):
@@ -66,10 +70,26 @@ class StudentBudgetAccessAttemptAdmin(SecurityLogPrivacyMixin, AccessAttemptAdmi
 class StudentBudgetAccessLogAdmin(SecurityLogPrivacyMixin, AccessLogAdmin):
     # The sidebar date filters work without MySQL named time zone tables.
     date_hierarchy = None
+    ordering = ("-attempt_time", "-id")
+    list_display = ("attempt_time", "username", "ip_address", "path_info", "status")
+
+    @admin.display(description=ui_lazy("Status"))
+    def status(self, obj):
+        return format_html(
+            '<span style="color:#198754;font-weight:600">{}</span>',
+            localize_ui("Successful login"),
+        )
 
 
 class StudentBudgetAccessFailureLogAdmin(SecurityLogPrivacyMixin, AccessFailureLogAdmin):
     date_hierarchy = None
+    ordering = ("-attempt_time", "-id")
+    list_display = ("attempt_time", "username", "ip_address", "path_info", "status")
+
+    @admin.display(description=ui_lazy("Status"))
+    def status(self, obj):
+        label = localize_ui("Temporarily blocked") if obj.locked_out else localize_ui("Failed login")
+        return format_html('<span style="color:#dc3545;font-weight:600">{}</span>', label)
 
 
 for model, admin_class in (

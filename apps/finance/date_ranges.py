@@ -19,6 +19,11 @@ class DateRangeForm(forms.Form):
     )
     period = forms.ChoiceField(required=False, choices=(
         ("", ui_lazy("Custom dates")),
+        ("daily", ui_lazy("Daily")),
+        ("weekly", ui_lazy("Weekly")),
+        ("monthly", ui_lazy("Monthly")),
+        ("yearly", ui_lazy("Yearly")),
+        # Kept for old links/bookmarks and existing integrations.
         ("today", ui_lazy("Today")),
         ("week", ui_lazy("Last 7 days")),
         ("fortnight", ui_lazy("Last 14 days")),
@@ -62,6 +67,10 @@ class DateRangeForm(forms.Form):
         if preset:
             cleaned["end_date"] = self.today
             starts = {
+                "daily": self.today,
+                "weekly": self.today - timedelta(days=6),
+                "monthly": self.today.replace(day=1),
+                "yearly": self.today.replace(month=1, day=1),
                 "today": self.today,
                 "week": self.today - timedelta(days=6),
                 "fortnight": self.today - timedelta(days=13),

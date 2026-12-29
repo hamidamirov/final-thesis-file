@@ -428,9 +428,12 @@ def dashboard(request):
             "selected_type": selected_type,
             "transaction_range": transaction_range,
             "transaction_types": Transaction.Type.choices,
-            "income_total": income,
-            "expense_total": expenses,
-            "balance": income - expenses,
+            # The headline cards use the same interval as Finance Report so
+            # changing a report filter never leaves two different totals on
+            # the same dashboard.
+            "income_total": report_income,
+            "expense_total": report_expenses,
+            "balance": report_income - report_expenses,
             "budget_form": budget_form,
             "budgets": budgets,
             "goal_form": goal_form,
